@@ -277,6 +277,14 @@ test('修改表单的灰字按这场自己的日期和类型算', () => {
   assert.ok(form.includes('placeholder="' + expect + '"'), '灰字应是 ' + expect);
 });
 
+test('分数的输入框不限制整数', () => {
+  const state = freshState();
+  const form = V.examForm(state, null);
+  const count = state.config.subjects.length;
+  assert.equal((form.match(/data-subject="/g) || []).length, count);
+  assert.equal((form.match(/step="any"/g) || []).length, count, '每科分数都要能填小数');
+});
+
 test('每一科都能在表单里标缺考', () => {
   const state = freshState();
   const form = V.examForm(state, null);

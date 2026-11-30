@@ -116,6 +116,28 @@ test('总分只累加配置里的科目', () => {
   assert.equal(S.fullTotal(state), 750);
 });
 
+test('小数分数加起来不留浮点长尾', () => {
+  const state = S.defaultState();
+  assert.equal(S.examTotal(state, { scores: { chinese: 0.1, math: 0.2 } }), 0.3);
+  assert.equal(S.examTotal(state, { scores: { chinese: 95.5, math: 118.5, english: 112.5 } }), 326.5);
+});
+
+test('小数分数导出再导入还是小数', () => {
+  const state = S.defaultState();
+  state.exams[0].scores.chinese = 95.3;
+  state.exams[0].scores.math = 118.5;
+  const back = S.tableToExams(state, S.parseCSV(S.toCSV(state)));
+  assert.equal(back.exams[0].scores.chinese, 95.3);
+  assert.equal(back.exams[0].scores.math, 118.5);
+});
+
+test('备份里的分数保留小数', () => {
+  const state = S.normalize({
+    exams: [{ id: 'a', name: '甲', date: '2026-03-01', type: '月考', scores: { chinese: 95.3 } }]
+  });
+  assert.equal(state.exams[0].scores.chinese, 95.3);
+});
+
 test('得分率按满分折算', () => {
   assert.equal(S.rate(90, 150), 0.6);
   assert.equal(S.rate(0, 150), 0);

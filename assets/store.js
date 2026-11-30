@@ -239,7 +239,14 @@
     if (n === null || n === undefined || isNaN(n)) return '—';
     var v = Number(n);
     if (Math.abs(v) < 0.005) return '0';
-    return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(digits || 0);
+    var body = digits === undefined ? String(round2(Math.abs(v))) : Math.abs(v).toFixed(digits);
+    return (v > 0 ? '+' : '−') + body;
+  }
+
+  /* 分数最多两位小数，减出来的尾数抹掉 */
+  function round2(n) {
+    var v = Number(n);
+    return isFinite(v) ? Math.round(v * 100) / 100 : 0;
   }
 
   function pctText(rate, digits) {
@@ -320,7 +327,7 @@
     state.config.subjects.forEach(function (s) {
       sum += Number(exam.scores[s.id]) || 0;
     });
-    return sum;
+    return round2(sum);
   }
 
   /* 这一场的人数：自己填了就用自己填的，没填就用设置里的 */
@@ -516,7 +523,7 @@
       return examTotal(state, e);
     });
     var current = totals[totals.length - 1];
-    var goalGap = goal - current;
+    var goalGap = round2(goal - current);
     var remaining = Number(state.config.remainingExams) || 0;
 
     var result = {
@@ -726,7 +733,7 @@
         target: target,
         rate: has ? rate(score, full) : null,
         targetRate: full ? rate(target, full) : 0,
-        gap: has && target ? score - target : null
+        gap: has && target ? round2(score - target) : null
       };
     });
   }
@@ -811,7 +818,7 @@
     var total = examTotal(state, last);
     var prevTotal = prev ? examTotal(state, prev) : null;
     var goal = targetTotal(state);
-    var gap = goal - total;
+    var gap = round2(goal - total);
     var rankGrade = Number(last.ranks.grade) || null;
     var goalGrade = Number(state.config.targetRankGrade) || null;
     var rankClass = Number(last.ranks.class) || null;
@@ -896,7 +903,7 @@
         '总分较上次' +
           (total > prevTotal ? '涨' : total < prevTotal ? '跌' : '持平') +
           ' ' +
-          Math.abs(total - prevTotal) +
+          Math.abs(round2(total - prevTotal)) +
           ' 分'
       );
 
@@ -2143,6 +2150,7 @@
     dateTs: dateTs,
     esc: esc,
     signed: signed,
+    round2: round2,
     pctText: pctText,
     subjectSeries: subjectSeries,
     subjectRows: subjectRows,

@@ -259,7 +259,7 @@
     var total = last ? S.examTotal(state, last) : 0;
     var goal = S.targetTotal(state);
     var pct = goal ? Math.max(0, Math.min(100, (total / goal) * 100)) : 0;
-    var gap = goal - total;
+    var gap = S.round2(goal - total);
 
     var nav = [
       { id: 'overview', label: '总览' },
@@ -346,7 +346,7 @@
     var total = S.examTotal(state, last);
     var full = S.fullTotal(state);
     var goal = S.targetTotal(state);
-    var gap = goal - total;
+    var gap = S.round2(goal - total);
     var diff = S.changeSince(state, last);
     var rows = S.subjectRows(state, last);
     var rankClass = Number(last.ranks.class) || null;
@@ -903,7 +903,7 @@
   function buildSubjectNote(state, stats, subject, target) {
     if (!stats.count) return '还没有这科的记录。';
     if (stats.count === 1) return '只考过一次，还看不出走势。';
-    var diff = stats.last.score - target;
+    var diff = S.round2(stats.last.score - target);
     var trend = stats.slope >= 0.4 ? '一直在往上走' : stats.slope <= -0.4 ? '在往下掉' : '基本平着走';
     var volatility = stats.sdRate > 0.055 ? '，起伏偏大' : stats.sdRate < 0.028 ? '，很稳' : '';
     return (
@@ -1041,7 +1041,7 @@
       kpiCell({
         label: '距目标',
         valueClass: isNaN(lastScore) ? '' : lastScore >= target ? 'is-hit' : '',
-        value: isNaN(lastScore) ? '—' : Math.abs(lastScore - target),
+        value: isNaN(lastScore) ? '—' : Math.abs(S.round2(lastScore - target)),
         unit: isNaN(lastScore) ? '' : lastScore >= target ? '分超出' : '分',
         foot: '目标 ' + target + ' 分'
       })
@@ -1751,14 +1751,14 @@
           '</em>，比目标线 ' +
           goal +
           ' 高 <em class="num good">' +
-          (total - goal) +
+          S.round2(total - goal) +
           '</em> 分。'
         : '总分 <em class="num">' +
           total +
           '</em>，离目标线 ' +
           goal +
           ' 还差 <em class="num">' +
-          (goal - total) +
+          S.round2(goal - total) +
           '</em> 分。';
 
     var nav = '';
@@ -2624,7 +2624,7 @@
           '<span class="input-suffix">' +
           '  <input class="input num" type="number" min="0" max="' +
           S.esc(s.full) +
-          '" step="1" data-subject="' +
+          '" step="any" data-subject="' +
           S.esc(s.id) +
           '"' +
           ' value="' +

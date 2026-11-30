@@ -1559,7 +1559,7 @@
             bad = bad || subject.name + ' 超过满分 ' + subject.full + ' 分';
             return;
           }
-          scores[id] = num;
+          scores[id] = S.round2(num);
           filled++;
         });
 
