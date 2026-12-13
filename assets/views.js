@@ -264,7 +264,7 @@
     var nav = [
       { id: 'overview', label: '总览' },
       { id: 'subjects', label: '单科分析' },
-      { id: 'compare', label: '两次对比' },
+      { id: 'compare', label: '考试对比' },
       { id: 'exams', label: '考试记录' },
       { id: 'settings', label: '设置' }
     ];
@@ -964,7 +964,7 @@
     var list = S.sorted(state);
     var stats = S.subjectStats(state, active.id);
     var lastExam = list[list.length - 1];
-    var lastScore = Number(lastExam.scores[active.id]);
+    var lastScore = Number(S.scoreOf(state, lastExam, active.id));
     var target = Number(active.target) || 0;
     var rateNow = isNaN(lastScore) ? null : S.rate(lastScore, active.full);
 
@@ -1107,8 +1107,8 @@
       .toReversed()
       .map(function (exam) {
         var before = S.prevExamOf(list, exam);
-        var beforeScore = before ? Number(before.scores[active.id]) : null;
-        var score = Number(exam.scores[active.id]);
+        var beforeScore = before ? Number(S.scoreOf(state, before, active.id)) : null;
+        var score = Number(S.scoreOf(state, exam, active.id));
         var d = beforeScore === null || isNaN(beforeScore) || isNaN(score) ? null : score - beforeScore;
         var r = isNaN(score) ? null : S.rate(score, active.full);
         var sr = Number((exam.subjectRanks || {})[active.id]) || null;
@@ -1424,7 +1424,7 @@
     var list = S.sorted(state);
     if (list.length < 2) {
       return (
-        '<header class="page-head"><div><h1>两次考试对比</h1><p class="page-sub">至少要有两次考试才能比较。</p></div>' +
+        '<header class="page-head"><div><h1>考试对比</h1><p class="page-sub">至少要有两次考试才能比较。</p></div>' +
         '<button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
         '<div class="block-empty"><p>现在只有 ' +
         list.length +
@@ -1454,8 +1454,8 @@
     var rateB = S.rate(totalB, full) * 100;
 
     var rows = state.config.subjects.map(function (s) {
-      var va = Number(a.scores[s.id]);
-      var vb = Number(b.scores[s.id]);
+      var va = Number(S.scoreOf(state, a, s.id));
+      var vb = Number(S.scoreOf(state, b, s.id));
       var hasA = !isNaN(va);
       var hasB = !isNaN(vb);
       var fullScore = Number(s.full) || 1;
@@ -1648,7 +1648,7 @@
 
     return (
       '' +
-      '<header class="page-head"><div><h1>两次考试对比</h1><p class="page-sub">挑两次考试，看每一科进退多少</p></div></header>' +
+      '<header class="page-head"><div><h1>考试对比</h1><p class="page-sub">挑两次考试，看每一科的分数变化</p></div></header>' +
       '<section class="card cmp-bar">' +
       '  <div class="cmp-field"><span class="cmp-label">起点</span>' +
       examSelectHTML(list, a.id, ' data-pick="a"') +
@@ -1691,6 +1691,61 @@
 
   /* ================= 单次考试 ================= */
 
+  function examFacts(state, exam, total) {
+    var facts = [];
+    var joint = (exam.ranks || {}).joint;
+    var size = (exam.sizes || {}).joint;
+    if (joint || size) {
+      facts.push(
+        '联考' +
+          (joint ? '第 ' + S.esc(joint) + ' 名' : '') +
+          (size ? '，共 ' + S.esc(size) + ' 人' : '') +
+          (joint && size ? '，前 ' + S.pctText(joint / size) : '')
+      );
+    }
+    var raw = S.withMode(state, 'raw');
+    var adjusted = S.withMode(state, 'adjusted');
+    var complete = S.hasAllScores(state, exam);
+    if (
+      state.config.subjects.some(function (s) {
+        return s.weighted;
+      })
+    ) {
+      var a = S.examTotal(raw, exam);
+      var b = S.examTotal(adjusted, exam);
+      facts.push('原始分合计 ' + a + '，赋分后合计 ' + b + '，相差 ' + S.signed(b - a) + ' 分');
+    }
+    var lines = (exam.lines || [])
+      .map(function (line) {
+        return (
+          '<tr><th scope="row">' +
+          S.esc(line.name) +
+          '</th><td>' +
+          S.esc(line.score) +
+          '</td><td>' +
+          (complete ? S.signed(total - line.score) : '—') +
+          '</td></tr>'
+        );
+      })
+      .join('');
+    if (!facts.length && !lines) return '';
+    return (
+      '<section class="card exam-facts"><h2 class="card-title">本场参照</h2>' +
+      facts
+        .map(function (t) {
+          return '<p class="num">' + t + '</p>';
+        })
+        .join('') +
+      (lines
+        ? '<div class="facts-scroll" tabindex="0" role="region" aria-label="本场分数线"><table class="num" aria-label="分数线与分差"><thead><tr><th scope="col">名称</th><th scope="col">分数线</th><th scope="col">总分与分数线之差</th></tr></thead><tbody>' +
+          lines +
+          '</tbody></table></div>' +
+          (complete ? '' : '<p class="card-sub">部分科目未填或缺考，暂不计算分差。</p>')
+        : '') +
+      '</section>'
+    );
+  }
+
   function examDetail(state, id) {
     var list = S.allSorted(state);
     var exam = list.find(function (e) {
@@ -1715,6 +1770,13 @@
             : null;
         var pct = r.rate === null ? 0 : r.rate;
         var hit = r.score !== null && r.target ? r.score >= r.target : false;
+        var extra = [];
+        var weighted = (exam.adjusted || {})[r.subject.id];
+        if (weighted !== undefined && r.score !== null && !r.absent) {
+          extra.push('原始分 ' + S.esc(exam.scores[r.subject.id]) + ' · 赋分 ' + S.esc(weighted));
+        }
+        var gradeRank = (exam.gradeRanks || {})[r.subject.id];
+        if (gradeRank) extra.push('年级第 ' + S.esc(gradeRank) + ' 名');
         return (
           '<div class="sub-card">' +
           '<div class="sub-card-top"><span class="sub-name">' +
@@ -1739,6 +1801,7 @@
           '">' +
           (d === null ? '首次' : S.signed(d)) +
           '</span></div>' +
+          (extra.length ? '<p class="card-sub num">' + extra.join('<br>') + '</p>' : '') +
           '</div>'
         );
       })
@@ -1816,6 +1879,7 @@
       '<div class="sub-grid">' +
       cards +
       '</div>' +
+      examFacts(state, exam, total) +
       positionCard +
       '<script type="application/json" id="positionData">' +
       embedJSON({ points: positionPoints, index: idx, bands: S.semesterBands(plain) }) +
@@ -2135,7 +2199,7 @@
     ]);
   }
 
-  /* 科目：固定四列，改完立刻重算 */
+  /* 科目设置 */
   function subjectsPanel(state) {
     var rows = state.config.subjects
       .map(function (s) {
@@ -2160,6 +2224,11 @@
           '" aria-label="' +
           S.esc(s.name) +
           '目标分"></td>' +
+          '<td class="num"><input class="weight-check" type="checkbox" data-field="weighted" aria-label="' +
+          S.esc(s.name) +
+          '启用赋分"' +
+          (s.weighted ? ' checked' : '') +
+          '></td>' +
           '<td class="num muted">' +
           (s.full ? S.pctText(Number(s.target || 0) / Number(s.full)) : '—') +
           '</td>' +
@@ -2172,13 +2241,13 @@
       [
         setCard(
           '各科的满分与目标分',
-          '<table class="table-form">' +
-            '<thead><tr><th>科目</th><th class="num">满分</th><th class="num">目标分</th><th class="num">目标得分率</th></tr></thead>' +
+          '<table class="table-form" aria-label="各科计分设置">' +
+            '<thead><tr><th scope="col">科目</th><th scope="col">满分</th><th scope="col">目标分</th><th scope="col">启用赋分</th><th scope="col">目标得分率</th></tr></thead>' +
             '<tbody>' +
             rows +
             '</tbody>' +
             '</table>',
-          '改名字、满分或目标分之后，所有走势和对照会跟着重算。'
+          '勾选后，录入考试时可以同时填写原始分与赋分。切换到赋分模式时，未填赋分的科目沿用原始分。取消勾选保留已录入的赋分。'
         )
       ],
       1

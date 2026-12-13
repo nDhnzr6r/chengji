@@ -7,6 +7,7 @@
   var C = global.Charts;
 
   var state = S.load();
+  var previous;
   var sideHost = document.getElementById('sideHost');
   var mainEl = document.getElementById('main');
   var dialogRoot = document.getElementById('dialogRoot');
@@ -191,10 +192,24 @@
     }
   }
 
-  function persist() {
+  function rememberState() {
+    previous = JSON.parse(JSON.stringify(state));
+  }
+
+  function persist(restoring) {
+    if (!restoring) global.Review.capture(previous, state);
     var ok = S.save(state);
+    rememberState();
     noteStorageOutcome();
     return ok;
+  }
+
+  function replaceBook(next) {
+    state = next;
+    rememberState();
+    global.Entry.clearDrafts();
+    comparePair = [null, null];
+    shownKpis = {};
   }
 
   /* ---------------- 最近一步可撤销 ---------------- */
@@ -213,7 +228,7 @@
     undoStep = null;
     back.filter = state.filter;
     state = back;
-    persist();
+    persist(true);
     shownKpis = {};
     refreshSidebar();
     render();
@@ -520,6 +535,84 @@
     });
   }
 
+  var sections = {
+    overview: [
+      ['', '成绩概况'],
+      ['trends', '走势与分数线', global.Trends],
+      ['review', '目标与预测回顾', global.Review]
+    ],
+    compare: [
+      ['', '两次对比'],
+      ['multiple', '多场与科目组合', global.Comparison]
+    ],
+    exams: [
+      ['', '记录列表'],
+      ['semester', '日历与学期总结', global.Semester]
+    ]
+  };
+
+  function pageTools(name, items, active) {
+    if (name === 'settings') return;
+    var head = mainEl.querySelector('.page-head');
+    if (!head) return;
+    var nav = items
+      ? '<nav class="book-links" aria-label="页面分区">' +
+        items
+          .map(function (item) {
+            return (
+              '<a href="#/' +
+              name +
+              (item[0] ? '/' + item[0] : '') +
+              '"' +
+              (item === active ? ' aria-current="page"' : '') +
+              '>' +
+              item[1] +
+              '</a>'
+            );
+          })
+          .join('') +
+        '</nav>'
+      : '';
+    if (
+      state.config.subjects.some(function (subject) {
+        return subject.weighted;
+      })
+    ) {
+      nav +=
+        '<div class="seg seg-sm score-modes" role="group" aria-label="计分方式">' +
+        ['raw', 'adjusted']
+          .map(function (mode) {
+            var on = (state.config.scoreMode || 'raw') === mode;
+            return (
+              '<button type="button" class="seg-btn' +
+              (on ? ' is-on' : '') +
+              '" data-mode="' +
+              mode +
+              '" aria-pressed="' +
+              on +
+              '">' +
+              (mode === 'raw' ? '原始分' : '赋分') +
+              '</button>'
+            );
+          })
+          .join('') +
+        '</div>';
+    }
+    if (!nav) return;
+    head.insertAdjacentHTML('afterend', '<div class="book-tools">' + nav + '</div>');
+    mainEl.querySelectorAll('.score-modes [data-mode]').forEach(function (el) {
+      el.onclick = function () {
+        var mode = el.getAttribute('data-mode');
+        if (mode === state.config.scoreMode) return;
+        state.config.scoreMode = mode;
+        persist();
+        refreshSidebar();
+        render();
+        mainEl.querySelector('.score-modes .is-on').focus({ preventScroll: true });
+      };
+    });
+  }
+
   function render(opts) {
     opts = opts || {};
     var route = parseHash();
@@ -538,7 +631,24 @@
     var html;
     var title;
 
-    if (name === 'overview') {
+    var items = Object.prototype.hasOwnProperty.call(sections, name) ? sections[name] : null;
+    var active =
+      items &&
+      (items.find(function (item) {
+        return item[0] === route.param;
+      }) ||
+        items[0]);
+    var panel = active && active[2];
+    if (panel) {
+      title = active[1];
+      html =
+        '<header class="page-head"><h1>' +
+        title +
+        '</h1><button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
+        '<div id="bookPanel">' +
+        panel.html(state) +
+        '</div>';
+    } else if (name === 'overview') {
       html = V.overview(state);
       title = '总览';
     } else if (name === 'subjects') {
@@ -548,7 +658,7 @@
       title = '单科分析';
     } else if (name === 'compare') {
       html = V.compare(state, comparePair[0], comparePair[1]);
-      title = '两次考试对比';
+      title = '考试对比';
     } else if (name === 'exams') {
       html = V.exams(state);
       title = '考试记录';
@@ -600,6 +710,7 @@
     }
 
     mainEl.innerHTML = html;
+    pageTools(name, items, active);
     setStorageNote(storageNote);
     /* 侧栏里的最近分数跟着筛选走，换了筛选要重建 */
     if (lastSidebarFilter !== picked) {
@@ -610,7 +721,8 @@
     if (global.UI) global.UI.mountAll(mainEl);
     initSegs();
     enterPage(name, opts);
-    mount(name, opts);
+    if (panel) panel.mount(document.getElementById('bookPanel'), state);
+    else mount(name, opts);
   }
 
   /* 分段控件的白色滑块：点在哪个上就滑到哪 */
@@ -1238,7 +1350,15 @@
       tr.querySelectorAll('input[data-field]').forEach(function (input) {
         input.addEventListener('change', function () {
           var field = input.getAttribute('data-field');
-          if (field === 'name') {
+          if (field === 'weighted') {
+            subject.weighted = input.checked;
+            if (
+              !c.subjects.some(function (sub) {
+                return sub.weighted;
+              })
+            )
+              c.scoreMode = 'raw';
+          } else if (field === 'name') {
             subject.name = input.value.trim() || subject.name;
             input.value = subject.name;
           } else {
@@ -1436,11 +1556,16 @@
   }
 
   function openExamForm(exam) {
-    openDialog('<dialog class="dialog">' + V.examForm(state, exam) + '</dialog>', function (dlg) {
+    function mount(dlg) {
       var form = dlg.querySelector('#examForm');
       var totalEl = dlg.querySelector('#formTotal');
       var errEl = dlg.querySelector('#formError');
-      var subjects = readJSONScript('formSubjects');
+      var entry = global.Entry.mount(form, state, exam, function () {
+        dlg.innerHTML = V.examForm(state, exam);
+        mount(dlg);
+        global.UI.mountAll(dlg);
+        dlg.querySelector('#fName').focus();
+      });
       var nameEl = dlg.querySelector('#fName');
       var dateEl = dlg.querySelector('.datep[data-field="date"], #fDate');
       var typeEl = dlg.querySelector('.sel[data-field="type"]');
@@ -1460,21 +1585,48 @@
       });
 
       function recalc() {
-        var sum = 0;
-        dlg.querySelectorAll('input[data-subject]').forEach(function (input) {
-          var v = Number(input.value);
-          if (!isNaN(v) && v > 0) sum += v;
-        });
-        C.roll(totalEl, undefined, sum, { duration: T[3] });
+        var sum = entry.total();
+        C.roll(totalEl, undefined, sum, { duration: T[3], digits: (String(sum).split('.')[1] || '').length });
       }
 
-      /* 出错时：说清哪里不对，同时让那个字段抖一下 */
+      var marked = null;
+      function clearError() {
+        if (!marked) return;
+        marked.setAttribute('aria-invalid', 'false');
+        marked.setAttribute(
+          'aria-describedby',
+          (marked.getAttribute('aria-describedby') || '').replace(/\s*formError$/, '')
+        );
+        marked = null;
+        errEl.textContent = '';
+      }
       function showError(text, fieldEl) {
+        clearError();
         errEl.textContent = text;
         errEl.classList.remove('is-swapped');
         void errEl.offsetWidth;
         errEl.classList.add('is-swapped');
         if (!fieldEl) return;
+        marked = fieldEl;
+        marked.setAttribute('aria-invalid', 'true');
+        marked.setAttribute(
+          'aria-describedby',
+          ((marked.getAttribute('aria-describedby') || '') + ' formError').trim()
+        );
+        var details = fieldEl.closest('details');
+        if (details && !details.open) {
+          details.addEventListener(
+            'toggle',
+            function () {
+              if (marked === fieldEl && fieldEl.isConnected && details.open) {
+                fieldEl.focus();
+                fieldEl.scrollIntoView({ block: 'center' });
+              }
+            },
+            { once: true }
+          );
+          details.open = true;
+        } else fieldEl.focus();
         fieldEl.classList.remove('is-bad');
         void fieldEl.offsetWidth;
         fieldEl.classList.add('is-bad');
@@ -1484,9 +1636,11 @@
         }, T[3]);
       }
 
-      dlg.querySelectorAll('input[data-subject]').forEach(function (input) {
-        input.addEventListener('input', recalc);
+      form.addEventListener('input', function (event) {
+        clearError();
+        if (event.target === form || event.target.matches('[data-subject], [data-adjusted]')) recalc();
       });
+      refreshHint();
       recalc();
 
       /* 排名格后面的「/ 人数」跟着这一场的人数走 */
@@ -1506,26 +1660,12 @@
         if (sizeEls[kind]) sizeEls[kind].addEventListener('input', refreshSizeSuffix);
       });
 
-      /* 缺考和空着是两回事，点一下把这一科标下来 */
-      dlg.querySelectorAll('.absent-toggle').forEach(function (btn) {
-        btn.addEventListener('click', function (evt) {
-          evt.preventDefault();
-          var field = btn.closest('.field-score');
-          var input = field.querySelector('input[data-subject]');
-          var on = btn.getAttribute('aria-pressed') !== 'true';
-          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-          field.classList.toggle('is-absent', on);
-          input.disabled = on;
-          if (on) input.value = '';
-          input.placeholder = on ? S.ABSENT_TEXT : '—';
-          recalc();
-        });
-      });
+      refreshSizeSuffix();
 
       form.addEventListener('submit', function (evt) {
         evt.preventDefault();
         /* 关闭动画里再按一次回车，不要重复记一场 */
-        if (dlg.classList.contains('is-closing')) return;
+        if (form.inert || dlg.classList.contains('is-closing')) return;
         var name = nameEl.value.trim();
         var date = dateEl ? dateEl.getAttribute('data-value') : '';
         var type = typeEl ? typeEl.getAttribute('data-value') : S.DEFAULT_TYPE;
@@ -1536,124 +1676,29 @@
         }
         if (!name) name = S.suggestName(state, date, type, examId);
 
-        var scores = {};
-        var filled = 0;
-        var bad = '';
-        var badEl = null;
-        dlg.querySelectorAll('input[data-subject]').forEach(function (input) {
-          var id = input.getAttribute('data-subject');
-          var raw = input.value.trim();
-          if (raw === '') return;
-          var num = Number(raw);
-          var subject = subjects.find(function (s) {
-            return s.id === id;
-          });
-          if (!subject) return;
-          if (isNaN(num) || num < 0) {
-            if (!bad) badEl = input;
-            bad = bad || subject.name + ' 的分数不是有效数字';
-            return;
-          }
-          if (num > subject.full) {
-            if (!bad) badEl = input;
-            bad = bad || subject.name + ' 超过满分 ' + subject.full + ' 分';
-            return;
-          }
-          scores[id] = S.round2(num);
-          filled++;
-        });
-
-        if (bad) {
-          showError(bad, badEl);
-          return;
-        }
-
-        var absent = [];
-        dlg.querySelectorAll('.absent-toggle').forEach(function (btn) {
-          if (btn.getAttribute('aria-pressed') === 'true') absent.push(btn.getAttribute('data-absent'));
-        });
-        if (!filled && !absent.length) {
-          showError('至少填一科分数。', dlg.querySelector('input[data-subject]'));
-          return;
-        }
-
-        var pickRank = function (id) {
-          var n = Number(dlg.querySelector(id).value);
-          return n > 0 ? Math.round(n) : null;
-        };
-        var ranks = {
-          class: pickRank('#fClass'),
-          grade: pickRank('#fGrade')
-        };
-
-        /* 空着的人数不写进记录，仍然跟设置走 */
-        var sizes = {};
-        [
-          ['class', '#fClassSize'],
-          ['grade', '#fGradeSize']
-        ].forEach(function (pair) {
-          var n = pickRank(pair[1]);
-          if (n) sizes[pair[0]] = n;
-        });
-
-        var averages = {
-          class: Number(dlg.querySelector('#fAvgClass').value) || null,
-          grade: Number(dlg.querySelector('#fAvgGrade').value) || null,
-          top: Number(dlg.querySelector('#fAvgTop').value) || null
-        };
-
-        var subjectRanks = {};
-        dlg.querySelectorAll('[data-subrank]').forEach(function (input) {
-          var n = Number(input.value);
-          if (n > 0) subjectRanks[input.getAttribute('data-subrank')] = n;
-        });
-
-        var subjectAverages = {};
-        dlg.querySelectorAll('[data-subavg]').forEach(function (input) {
-          var n = Number(input.value);
-          if (n > 0) subjectAverages[input.getAttribute('data-subavg')] = n;
-        });
-
-        if (exam) {
-          exam.name = name;
-          exam.date = date;
-          exam.type = type;
-          exam.scores = scores;
-          exam.ranks = ranks;
-          exam.sizes = sizes;
-          exam.averages = averages;
-          exam.absent = absent;
-          exam.subjectRanks = subjectRanks;
-          exam.subjectAverages = subjectAverages;
-          state.sample = false;
-          toast('已保存这次考试');
+        var record = entry.collect(showError);
+        if (!record) return;
+        form.inert = true;
+        Object.assign(record, { name: name, date: date, type: type });
+        if (exam) Object.assign(exam, record);
+        else state.exams.push(Object.assign({ id: S.uid() }, record));
+        state.sample = false;
+        var saved = persist();
+        if (saved) {
+          entry.clear();
+          toast(exam ? '已保存这次考试' : '已记录「' + name + '」');
         } else {
-          state.exams.push({
-            id: S.uid(),
-            name: name,
-            date: date,
-            type: type,
-            scores: scores,
-            ranks: ranks,
-            sizes: sizes,
-            averages: averages,
-            absent: absent,
-            subjectRanks: subjectRanks,
-            subjectAverages: subjectAverages
-          });
-          toast('已记录「' + name + '」');
+          toast('记录未能保存到浏览器，请导出备份。', 'bad');
         }
         var commitExam = function () {
-          state.sample = false;
-          persist();
-          closeDialog();
+          if (dlg.isConnected) closeDialog();
           refreshSidebar();
           render();
         };
 
         /* 先让按钮给出回应，再收对话框 */
         var saveBtn = form.querySelector('button[type="submit"]');
-        if (saveBtn && !reducedMotion()) {
+        if (saved && saveBtn && !reducedMotion()) {
           saveBtn.textContent = '已保存';
           saveBtn.classList.add('is-saved');
           setTimeout(commitExam, T[3]);
@@ -1661,7 +1706,8 @@
         }
         commitExam();
       });
-    });
+    }
+    openDialog('<dialog class="dialog">' + V.examForm(state, exam) + '</dialog>', mount);
   }
 
   /* ---------------- 导入导出 ---------------- */
@@ -1705,7 +1751,7 @@
   }
 
   function buildXLSX() {
-    var head = S.examHeader(state.config.subjects);
+    var head = S.examHeader(state.config.subjects, state.exams);
     var rows = [head].concat(S.examRows(state));
 
     var sheet = global.XLSX.utils.aoa_to_sheet(rows);
@@ -1743,7 +1789,7 @@
 
     var subjectRows = sub
       .map(function (s) {
-        var v = Number(last.scores[s.id]);
+        var v = Number(S.scoreOf(state, last, s.id));
         var t = Number(s.target) || 0;
         var avg = Number((last.subjectAverages || {})[s.id]) || null;
         var rk = Number((last.subjectRanks || {})[s.id]) || null;
@@ -1912,32 +1958,24 @@
   }
 
   function downloadTemplate() {
-    var subs = state.config.subjects;
-    var head = S.examHeader(subs);
-    var sample = ['高二上 · 第三次月考', '2026-12-11', S.DEFAULT_TYPE]
-      .concat(
-        subs.map(function (s) {
-          return Math.round(Number(s.full) * 0.82);
-        })
-      )
-      .concat(
-        subs.map(function () {
-          return '';
-        })
-      )
-      .concat(
-        subs.map(function (s) {
-          return Math.round(Number(s.full) * 0.68);
-        })
-      )
-      .concat(['4', '88', '446', '441', '682']);
-    var csv =
-      '\uFEFF' +
-      [head, sample]
-        .map(function (row) {
-          return row.join(',');
-        })
-        .join('\r\n');
+    var day = new Date();
+    day.setDate(day.getDate() - 1);
+    var sample = {
+      name: '示例考试',
+      date: S.toISO(day),
+      type: state.config.types[0] || S.DEFAULT_TYPE,
+      scores: {},
+      adjusted: {},
+      ranks: {},
+      subjectAverages: {},
+      lines: [{ name: '参考线', score: Math.round(S.fullTotal(state) * 0.7) }]
+    };
+    state.config.subjects.forEach(function (s) {
+      sample.scores[s.id] = Math.round(s.full * 0.82);
+      sample.subjectAverages[s.id] = Math.round(s.full * 0.68);
+      if (s.weighted) sample.adjusted[s.id] = Math.round(s.full * 0.85);
+    });
+    var csv = '\uFEFF' + S.toCSV({ config: state.config, exams: [sample] });
     download('成迹-导入模板.csv', csv, 'text/csv;charset=utf-8');
     toast('模板已下载');
   }
@@ -1958,9 +1996,9 @@
           var next = S.normalize(parsed);
           next.sample = false;
           pushUndo();
-          state = next;
-          persist();
-          shownKpis = {};
+          replaceBook(next);
+          global.Review.capture(null, state);
+          persist(true);
           refreshSidebar();
           render();
           toast('备份已恢复：' + state.exams.length + ' 次考试', null, UNDO);
@@ -2279,7 +2317,7 @@
         danger: true,
         onConfirm: function () {
           pushUndo();
-          state = S.clearExams();
+          replaceBook(S.clearExams());
           noteStorageOutcome();
           closeDialog();
           refreshSidebar();
@@ -2298,7 +2336,7 @@
         danger: true,
         onConfirm: function () {
           pushUndo();
-          state = S.resetAll();
+          replaceBook(S.resetAll());
           noteStorageOutcome();
           closeDialog();
           refreshSidebar();
@@ -2318,7 +2356,7 @@
         label: '填入',
         onConfirm: function () {
           pushUndo();
-          state = S.loadSample();
+          replaceBook(S.loadSample());
           noteStorageOutcome();
           closeDialog();
           refreshSidebar();
@@ -2356,6 +2394,7 @@
       });
     } else if (action === 'reload-external') {
       state = S.load();
+      rememberState();
       setStorageNote(null);
       shownKpis = {};
       refreshSidebar();
@@ -2582,6 +2621,8 @@
     applyTheme(S.themeMode(), false);
     applyPalette(S.paletteName(), false);
     checkStorage();
+    if (!S.storage.broken && !state.sample && global.Review.capture(null, state)) persist(true);
+    else rememberState();
     S.requestPersist();
     refreshSidebar();
     lastSidebarFilter = 'all';
@@ -2619,10 +2660,10 @@
   /* 首次使用：等开场和数据都停下来再看导览 */
   function maybeTour(delay) {
     if (!global.Tour || !global.Tour.shouldRun()) return;
-    if (currentView !== 'overview' || !state.exams.length) return;
+    if (currentView !== 'overview' || parseHash().param || !state.exams.length) return;
     setTimeout(function () {
       if (!global.Tour.shouldRun()) return;
-      if (currentView !== 'overview') return;
+      if (currentView !== 'overview' || parseHash().param) return;
       if (dialogRoot.children.length) return;
       global.Tour.start();
     }, delay);

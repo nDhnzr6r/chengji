@@ -1,0 +1,198 @@
+.term-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-block: 16px;
+}
+
+.term-layout .card {
+  min-width: 0;
+}
+
+.term-layout .card-head,
+.term-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.term-actions {
+  display: flex;
+}
+
+.term-actions select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--fs-13);
+  padding: 6px 8px;
+}
+
+.term-days,
+.term-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: var(--fs-13);
+}
+
+.term-days {
+  table-layout: fixed;
+  text-align: center;
+}
+
+.term-days caption,
+.term-table caption {
+  font-size: var(--fs-14);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.term-days th,
+.term-table thead th,
+.term-metrics dt {
+  font-weight: 400;
+  font-size: var(--fs-12);
+  color: var(--muted);
+}
+
+.term-days td {
+  padding: 3px 0;
+  height: 40px;
+  color: var(--muted);
+}
+
+.term-days button {
+  position: relative;
+  background: var(--text);
+  color: var(--surface);
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  cursor: pointer;
+}
+
+.term-days sup {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  padding: 0 4px;
+}
+
+.term-days button[aria-pressed='true'],
+.term-days button:hover {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.term-links {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.term-links a {
+  display: flex;
+  gap: 16px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-13);
+  overflow-wrap: anywhere;
+}
+
+.term-links time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.term-links a:hover {
+  background: var(--raised);
+}
+
+.term-metrics {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.term-metrics div {
+  flex: 1 0 auto;
+}
+
+.term-metrics dd {
+  font-size: var(--fs-18);
+  margin: 4px 0 0;
+}
+
+.term-table {
+  margin-top: 20px;
+  overflow: auto;
+  max-height: 60vh;
+}
+
+.term-table caption,
+.term-table th:first-child {
+  text-align: left;
+}
+
+.term-table th,
+.term-table td {
+  padding: 8px 6px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--rule);
+}
+
+.term-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+}
+
+.term-table tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  max-width: 11em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media screen {
+  body.term-print > .term-report {
+    display: none;
+  }
+}
+
+@media print {
+  body.term-print > :not(.term-report),
+  .term-actions {
+    display: none !important;
+  }
+  .term-table {
+    max-height: none;
+    overflow: visible;
+  }
+  .term-table thead,
+  .term-table tbody th {
+    position: static;
+  }
+  .term-table tr {
+    break-inside: avoid;
+  }
+  .term-table caption {
+    break-after: avoid;
+  }
+}

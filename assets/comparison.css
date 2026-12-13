@@ -1,0 +1,116 @@
+.multi-compare {
+  min-width: 0;
+  font-size: var(--fs-13);
+}
+.multi-compare .card-head,
+.multi-buttons,
+.multi-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.multi-compare fieldset {
+  min-inline-size: 0;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+.multi-compare legend {
+  color: var(--muted);
+  font-size: var(--fs-12);
+  padding: 0;
+  margin-bottom: 6px;
+}
+.multi-compare summary {
+  width: fit-content;
+  line-height: 2;
+  cursor: pointer;
+}
+.multi-exams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 4px;
+  margin-top: 8px;
+  max-height: 14rem;
+  overflow: auto;
+}
+.multi-compare label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  min-height: 44px;
+  background: var(--raised);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.multi-compare label:hover {
+  background: var(--hover);
+}
+.multi-compare input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.multi-compare small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-11);
+}
+.multi-scroll {
+  overflow: auto;
+  max-height: min(32rem, 70vh);
+}
+.multi-compare table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.multi-compare caption {
+  text-align: left;
+  padding-block: 4px 12px;
+  white-space: normal;
+}
+.multi-compare th,
+.multi-compare td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+.multi-compare th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  max-width: 13rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+.multi-compare thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: var(--fs-12);
+  background: var(--surface);
+}
+.multi-compare tfoot :is(th:first-child, td) {
+  background: var(--raised);
+  font-weight: 500;
+}
+@media print {
+  .multi-compare search {
+    display: none;
+  }
+  .multi-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .multi-compare th,
+  .multi-compare td {
+    padding-inline: 4px;
+  }
+}

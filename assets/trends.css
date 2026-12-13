@@ -1,0 +1,155 @@
+.tr-card {
+  min-width: 0;
+  container-type: inline-size;
+}
+.tr-card .card-head,
+.tr-switch,
+.tr-options,
+.tr-card figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tr-switch {
+  background: var(--track);
+  border-radius: var(--radius-control);
+  padding: 2px;
+  gap: 2px;
+}
+.tr-switch [aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+  font-weight: 500;
+}
+.tr-options,
+.tr-card figcaption,
+.tr-card summary,
+.tr-scroll {
+  font-size: var(--fs-12);
+  color: var(--muted);
+}
+.tr-options {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tr-options select {
+  max-inline-size: 100%;
+  color: var(--text);
+  background: var(--surface);
+  padding: 5px 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.tr-options select:hover {
+  border-color: var(--control-hover);
+}
+.tr-card figure {
+  margin: 16px 0 8px;
+}
+.tr-card figcaption {
+  gap: 8px 20px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.tr-card figcaption span::before {
+  display: inline-block;
+  content: '';
+  width: 22px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px var(--tr-style) var(--tr-color);
+}
+.tr-chart {
+  display: block;
+  overflow: visible;
+  width: calc(100% - 72px);
+  margin-inline: 60px 12px;
+  height: 198px;
+  font-size: var(--fs-11);
+  fill: var(--muted);
+}
+.tr-chart svg {
+  overflow: visible;
+}
+.tr-grid {
+  stroke: var(--chart-grid);
+}
+.tr-zero {
+  stroke: var(--mark);
+}
+.tr-line-0 {
+  --tr-color: var(--chart-1);
+  --tr-style: solid;
+}
+.tr-line-1 {
+  --tr-color: var(--chart-3);
+  --tr-style: dashed;
+  --tr-dash: 7 4;
+}
+.tr-line-2 {
+  --tr-color: var(--muted);
+  --tr-style: dotted;
+  --tr-dash: 1 5;
+}
+.tr-chart path,
+.tr-chart circle {
+  stroke: var(--tr-color);
+  stroke-width: 2;
+  fill: var(--surface);
+}
+.tr-chart path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: var(--tr-dash, none);
+}
+.tr-card summary {
+  cursor: pointer;
+  line-height: 28px;
+  width: fit-content;
+}
+.tr-card summary:hover {
+  color: var(--text);
+}
+.tr-scroll {
+  overflow: auto;
+  max-block-size: 320px;
+  margin-top: 10px;
+}
+.tr-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.tr-scroll th,
+.tr-scroll td {
+  background: var(--surface);
+  white-space: nowrap;
+  text-align: right;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+.tr-scroll tbody {
+  color: var(--text);
+}
+.tr-scroll thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+.tr-scroll th:first-child {
+  text-align: left;
+  position: sticky;
+  inset-inline-start: 0;
+  max-width: 38cqi;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@container (width < 480px) {
+  .tr-date[text-anchor='middle']:not(:only-of-type) {
+    display: none;
+  }
+}

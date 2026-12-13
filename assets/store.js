@@ -11,6 +11,7 @@
 
   var DEFAULT_TYPE = '月考';
   var TYPE_NAME_MAX = 8;
+  var LINE_NAME_MAX = 64;
   var SUBJECT_FULL_MAX = 300;
   var PASS_RATE_DEFAULT = 60;
   var GOOD_RATE_DEFAULT = 85;
@@ -22,6 +23,7 @@
   var TOP_SHARE = 10;
 
   var DEFAULT_CONFIG = {
+    scoreMode: 'raw',
     className: '高二（7）班',
     classSize: 45,
     gradeSize: 620,
@@ -297,6 +299,8 @@
   function defaultState() {
     return {
       sample: true,
+      goalHistory: [],
+      predictions: [],
       config: clone(DEFAULT_CONFIG),
       exams: clone(SEED_EXAMS)
     };
@@ -322,10 +326,43 @@
     });
   }
 
+  function withMode(state, mode) {
+    return Object.assign({}, state, {
+      config: Object.assign({}, state.config, { scoreMode: mode === 'adjusted' ? 'adjusted' : 'raw' })
+    });
+  }
+
+  function numeric(value) {
+    return (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && isFinite(value);
+  }
+
+  function validScore(value, full) {
+    return numeric(value) && value >= 0 && value <= full && round2(Number(value)) === Number(value);
+  }
+
+  function scoreOf(state, exam, id) {
+    var raw = (exam.scores || {})[id];
+    if (isAbsent(exam, id) || !numeric(raw)) return undefined;
+    if (state.config.scoreMode === 'adjusted' && exam.adjusted) {
+      var subject = state.config.subjects.find(function (s) {
+        return s.id === id;
+      });
+      if (subject && subject.weighted === true && validScore(exam.adjusted[id], subject.full))
+        return Number(exam.adjusted[id]);
+    }
+    return Number(raw);
+  }
+
+  function hasAllScores(state, exam) {
+    return state.config.subjects.every(function (s) {
+      return scoreOf(state, exam, s.id) !== undefined;
+    });
+  }
+
   function examTotal(state, exam) {
     var sum = 0;
     state.config.subjects.forEach(function (s) {
-      sum += Number(exam.scores[s.id]) || 0;
+      sum += scoreOf(state, exam, s.id) || 0;
     });
     return round2(sum);
   }
@@ -465,7 +502,7 @@
   function subjectSpread(state, exam) {
     var items = [];
     state.config.subjects.forEach(function (s) {
-      var v = Number(exam.scores[s.id]);
+      var v = Number(scoreOf(state, exam, s.id));
       var full = Number(s.full) || 0;
       if (isNaN(v) || !full) return;
       items.push({ id: s.id, name: s.name, value: v, full: full, rate: (v / full) * 100 });
@@ -708,7 +745,7 @@
     });
     if (!subject) return [];
     return sorted(state).map(function (exam) {
-      var score = Number(exam.scores[subjectId]);
+      var score = Number(scoreOf(state, exam, subjectId));
       return {
         exam: exam,
         score: isNaN(score) ? null : score,
@@ -721,7 +758,7 @@
   /* 各科最近一次的得分率、目标、差距 */
   function subjectRows(state, exam) {
     return state.config.subjects.map(function (subject) {
-      var score = Number(exam.scores[subject.id]);
+      var score = Number(scoreOf(state, exam, subject.id));
       var has = !isNaN(score);
       var full = Number(subject.full) || 0;
       var target = Number(subject.target) || 0;
@@ -745,8 +782,8 @@
     if (!prev) return null;
     var per = {};
     state.config.subjects.forEach(function (s) {
-      var a = Number(exam.scores[s.id]);
-      var b = Number(prev.scores[s.id]);
+      var a = Number(scoreOf(state, exam, s.id));
+      var b = Number(scoreOf(state, prev, s.id));
       per[s.id] = isNaN(a) || isNaN(b) ? null : a - b;
     });
     /* 上一场没填名次就没有可比性，返回 null，不要当成 0 算 */
@@ -760,7 +797,8 @@
       total: examTotal(state, exam) - examTotal(state, prev),
       per: per,
       classRank: rankDiff(exam.ranks.class, prev.ranks.class),
-      gradeRank: rankDiff(exam.ranks.grade, prev.ranks.grade)
+      gradeRank: rankDiff(exam.ranks.grade, prev.ranks.grade),
+      jointRank: rankDiff(exam.ranks.joint, prev.ranks.joint)
     };
   }
 
@@ -882,7 +920,7 @@
     var hit = 0,
       miss = 0;
     state.config.subjects.forEach(function (s) {
-      var v = Number(last.scores[s.id]);
+      var v = Number(scoreOf(state, last, s.id));
       var t = Number(s.target) || 0;
       if (isNaN(v) || !t) return;
       if (v >= t) hit++;
@@ -983,6 +1021,20 @@
       var rg = Number(e.ranks.grade) || 0;
       var classSize = examSize(state, e, 'class');
       var gradeSize = examSize(state, e, 'grade');
+      var jointSize = examSize(state, e, 'joint');
+      var jointRank = e.ranks.joint;
+      if (jointSize && (!Number.isSafeInteger(jointSize) || jointSize < 1))
+        issues.push({ text: e.date + ' 的联考人数必须是正整数' });
+      if (jointRank !== undefined && jointRank !== null) {
+        if (!Number.isSafeInteger(jointRank) || jointRank < 1)
+          issues.push({ text: e.date + ' 的联考排名必须是正整数' });
+        else if (jointSize && jointRank > jointSize)
+          issues.push({ text: e.date + ' 的联考排名 ' + jointRank + ' 超过联考人数 ' + jointSize });
+      }
+      (e.lines || []).forEach(function (line) {
+        if (!validScore(line.score, full))
+          issues.push({ text: e.date + ' 的分数线「' + line.name + '」应在 0 至 ' + full + ' 分之间，最多两位小数' });
+      });
       if (rc < 0) issues.push({ text: e.date + ' 的班级排名是负数' });
       if (rg < 0) issues.push({ text: e.date + ' 的年级排名是负数' });
       if (rc && classSize && rc > classSize)
@@ -1000,15 +1052,40 @@
       state.config.subjects.forEach(function (sub) {
         var subFull = Number(sub.full) || 0;
         var v = Number(e.scores[sub.id]);
+        var adjusted = (e.adjusted || {})[sub.id];
+        if (adjusted !== undefined) {
+          if (isAbsent(e, sub.id) || !numeric(e.scores[sub.id]))
+            issues.push({ text: e.date + ' 的' + sub.name + '有赋分但缺少原始分' });
+          else if (!validScore(adjusted, subFull))
+            issues.push({ text: e.date + ' 的' + sub.name + '赋分应在 0 至 ' + subFull + ' 分之间，最多两位小数' });
+        }
+        var gradeRank = (e.gradeRanks || {})[sub.id];
+        if (gradeRank !== undefined) {
+          if (!Number.isSafeInteger(gradeRank) || gradeRank < 1)
+            issues.push({ text: e.date + ' 的' + sub.name + '年级名次必须是正整数' });
+          else if (gradeSize && gradeRank > gradeSize)
+            issues.push({ text: e.date + ' 的' + sub.name + '年级名次 ' + gradeRank + ' 超过年级人数 ' + gradeSize });
+        }
         if (!isNaN(v)) {
           if (v < 0) issues.push({ text: e.date + ' 的' + sub.name + '是负分' });
           else if (v > subFull) issues.push({ text: e.date + ' 的' + sub.name + ' ' + v + ' 分超过满分 ' + sub.full });
           else {
             var srk = Number((e.subjectRanks || {})[sub.id]) || 0;
-            pushIssue(
-              issues,
-              clashText(sub.name, e.date, v, subFull ? rate(v, subFull) * 100 : null, srk, classSize, pass, good)
-            );
+            var selected = scoreOf(state, e, sub.id);
+            if (selected !== undefined)
+              pushIssue(
+                issues,
+                clashText(
+                  sub.name,
+                  e.date,
+                  selected,
+                  subFull ? rate(selected, subFull) * 100 : null,
+                  srk,
+                  classSize,
+                  pass,
+                  good
+                )
+              );
           }
         }
 
@@ -1098,7 +1175,7 @@
     state.config.subjects.forEach(function (sub) {
       var series = list
         .map(function (e) {
-          return Number(e.scores[sub.id]);
+          return Number(scoreOf(state, e, sub.id));
         })
         .filter(function (v) {
           return !isNaN(v);
@@ -1134,7 +1211,7 @@
     var total = examTotal(state, exam);
     if (!total) return rows;
     state.config.subjects.forEach(function (sub) {
-      var v = Number(exam.scores[sub.id]);
+      var v = Number(scoreOf(state, exam, sub.id));
       if (isNaN(v)) return;
       rows.push({ subject: sub, value: v, share: v / total });
     });
@@ -1171,7 +1248,7 @@
   function priority(state, exam) {
     var rows = [];
     state.config.subjects.forEach(function (sub) {
-      var v = Number(exam.scores[sub.id]);
+      var v = Number(scoreOf(state, exam, sub.id));
       var f = Number(sub.full) || 0;
       if (isNaN(v) || !f) return;
       var gap = f - v;
@@ -1347,8 +1424,8 @@
     var prev = list[list.length - 2];
     var rows = state.config.subjects
       .map(function (s) {
-        var a = Number(last.scores[s.id]);
-        var b = Number(prev.scores[s.id]);
+        var a = Number(scoreOf(state, last, s.id));
+        var b = Number(scoreOf(state, prev, s.id));
         var full = Number(s.full) || 0;
         return {
           subject: s,
@@ -1476,7 +1553,7 @@
     Object.keys(src).forEach(function (key) {
       if (!key || key.length > 64 || /["'<>\s`/=&]/.test(key)) return;
       var n = Number(src[key]);
-      if (isFinite(n)) out[key] = n;
+      if (numeric(src[key])) out[key] = n;
     });
     return out;
   }
@@ -1516,6 +1593,17 @@
     return out;
   }
 
+  function normalizeLines(lines) {
+    var unique = new Map();
+    if (Array.isArray(lines))
+      lines.forEach(function (line) {
+        if (!line || typeof line.name !== 'string' || !numeric(line.score)) return;
+        var name = plainText(line.name, '', LINE_NAME_MAX);
+        if (name) unique.set(name, { name: name, score: Number(line.score) });
+      });
+    return Array.from(unique.values());
+  }
+
   function normalize(input) {
     var state = defaultState();
     if (!input || typeof input !== 'object') return state;
@@ -1529,6 +1617,7 @@
         state.config[key] = toNumber(src[key], state.config[key]);
       });
       state.config.className = plainText(src.className, state.config.className, 40);
+      state.config.scoreMode = src.scoreMode === 'adjusted' ? 'adjusted' : 'raw';
 
       if (Array.isArray(src.subjects) && src.subjects.length) {
         var subjects = [];
@@ -1537,6 +1626,7 @@
           subjects.push({
             id: safeId(s.id, 'sub'),
             name: plainText(s.name, '科目', 16),
+            weighted: s.weighted === true,
             full: Math.min(SUBJECT_FULL_MAX, Math.max(1, toNumber(s.full, 100))),
             target: Math.max(0, toNumber(s.target, 0))
           });
@@ -1567,6 +1657,9 @@
           date: date,
           type: plainText(e.type, DEFAULT_TYPE, TYPE_NAME_MAX),
           scores: numberMap(e.scores),
+          adjusted: numberMap(e.adjusted),
+          gradeRanks: numberMap(e.gradeRanks),
+          lines: normalizeLines(e.lines),
           ranks: numberMap(e.ranks),
           sizes: positiveMap(e.sizes),
           averages: numberMap(e.averages),
@@ -1586,6 +1679,9 @@
     state.exams.forEach(function (e) {
       if (state.config.types.indexOf(e.type) < 0) state.config.types.push(e.type);
     });
+    if (Array.isArray(input.goalHistory)) state.goalHistory = input.goalHistory;
+    if (Array.isArray(input.predictions)) state.predictions = input.predictions;
+    if (global.Review) global.Review.normalize(state);
     return state;
   }
 
@@ -1720,6 +1816,7 @@
   function clearExams() {
     var state = load();
     state.exams = [];
+    state.predictions = [];
     state.sample = false;
     save(state);
     return state;
@@ -1734,9 +1831,19 @@
     return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
 
+  function lineNames(exams) {
+    var names = new Set();
+    exams.forEach(function (exam) {
+      (exam.lines || []).forEach(function (line) {
+        names.add(line.name);
+      });
+    });
+    return Array.from(names);
+  }
+
   /* 表格的表头：导出 CSV、Excel 和模板都从这里取 */
-  function examHeader(subjects) {
-    return ['考试名称', '日期', '类型']
+  function examHeader(subjects, exams) {
+    var head = ['考试名称', '日期', '类型']
       .concat(
         subjects.map(function (s) {
           return s.name;
@@ -1753,20 +1860,38 @@
         })
       )
       .concat(['班级排名', '年级排名', '班级人数', '年级人数', '班级平均', '年级平均', '年级最高']);
+    if (!exams) return head;
+    return head.concat(
+      subjects.map(function (s) {
+        return s.name + '赋分';
+      }),
+      subjects.map(function (s) {
+        return s.name + '年级名次';
+      }),
+      ['联考排名', '联考人数'],
+      lineNames(exams).map(function (name) {
+        return '分数线:' + name;
+      })
+    );
   }
 
   /* 表格的数据行：导出 CSV 和 Excel 都从这里取 */
   function examRows(state) {
     var subjects = state.config.subjects;
+    var names = lineNames(state.exams);
     return allSorted(state).map(function (e) {
       var avg = e.averages || {};
       var sr = e.subjectRanks || {};
       var sa = e.subjectAverages || {};
+      var lines = new Map();
+      (e.lines || []).forEach(function (line) {
+        lines.set(line.name, line.score);
+      });
       return [e.name, e.date, e.type || '']
         .concat(
           subjects.map(function (s) {
-            if (e.scores[s.id] !== undefined) return e.scores[s.id];
-            return isAbsent(e, s.id) ? ABSENT_TEXT : '';
+            if (isAbsent(e, s.id)) return ABSENT_TEXT;
+            return numeric(e.scores[s.id]) ? e.scores[s.id] : '';
           })
         )
         .concat(
@@ -1787,12 +1912,25 @@
           avg.class || '',
           avg.grade || '',
           avg.top || ''
-        ]);
+        ])
+        .concat(
+          subjects.map(function (s) {
+            var value = (e.adjusted || {})[s.id];
+            return numeric(value) && numeric(e.scores[s.id]) && !isAbsent(e, s.id) ? value : '';
+          }),
+          subjects.map(function (s) {
+            return (e.gradeRanks || {})[s.id] || '';
+          }),
+          [e.ranks.joint || '', examSize(state, e, 'joint') || ''],
+          names.map(function (name) {
+            return lines.has(name) ? lines.get(name) : '';
+          })
+        );
     });
   }
 
   function toCSV(state) {
-    var head = examHeader(state.config.subjects);
+    var head = examHeader(state.config.subjects, state.exams);
     var rows = examRows(state);
     return [head]
       .concat(rows)
@@ -1864,6 +2002,18 @@
     var iGrade = find(['年级排名', '校排名', '年级名次', 'grade']);
     var iClassSize = find(['班级人数', '班人数', 'classSize']);
     var iGradeSize = find(['年级人数', '年人数', 'gradeSize']);
+    var iJoint = find(['联考排名', '联考名次', 'joint']);
+    var iJointSize = find(['联考人数', 'jointSize']);
+    var lineCols = [];
+    var names = new Set();
+    for (var k = 0; k < head.length; k++) {
+      if (!/^分数线[:：]/.test(head[k])) continue;
+      var name = head[k].slice(4).trim();
+      if (!name || name.length > LINE_NAME_MAX || names.has(name))
+        return { exams: [], errors: ['第 ' + (k + 1) + ' 列分数线名称为空、重复或超过 ' + LINE_NAME_MAX + ' 个字符'] };
+      names.add(name);
+      lineCols.push({ idx: k, name: name });
+    }
     var iAvgClass = find(['班级平均', '班平均', '班平']);
     var iAvgGrade = find(['年级平均', '年平均', '年平']);
     var iAvgTop = find(['年级最高', '最高分', '年最高']);
@@ -1878,7 +2028,13 @@
         idx = head.findIndex(function (h) {
           return h.replace(/\s/g, '') === s.name;
         });
-      subjectCols.push({ id: s.id, idx: idx });
+      subjectCols.push({
+        id: s.id,
+        idx: idx,
+        subject: s,
+        adjusted: find([s.name + '赋分']),
+        grade: find([s.name + '年级名次', s.name + '年级排名'])
+      });
       var rIdx = find([s.name + '名次', s.name + '排名', s.name + '班名次']);
       subjectRankCols.push({ id: s.id, idx: rIdx });
       var aIdx = find([s.name + '平均', s.name + '班平均']);
@@ -1954,13 +2110,49 @@
         var n = Number(String(line[pair[1]] === undefined ? '' : line[pair[1]]).replace(/[^\d]/g, ''));
         if (n > 0) sizesOut[pair[0]] = n;
       });
+      var adjusted = {};
+      var gradeRanks = {};
+      var lines = [];
+      var previousErrors = errors.length;
+      var readValue = function (idx, full) {
+        var value = line[idx];
+        if (idx < 0 || value === undefined || value === null || String(value).trim() === '') return;
+        var n = Number(value);
+        if (full === undefined ? !numeric(value) || !Number.isSafeInteger(n) || n <= 0 : !validScore(value, full)) {
+          errors.push('第 ' + (r + 1) + ' 行「' + head[idx] + '」数值无效');
+          return;
+        }
+        return n;
+      };
+      var joint = readValue(iJoint);
+      var jointSize = readValue(iJointSize);
+      if (jointSize) sizesOut.joint = jointSize;
+      if (joint && jointSize && joint > jointSize) errors.push('第 ' + (r + 1) + ' 行联考排名超过联考人数');
+      subjectCols.forEach(function (c) {
+        var score = readValue(c.adjusted, c.subject.full);
+        if (score !== undefined) {
+          if (!numeric(scores[c.id])) errors.push('第 ' + (r + 1) + ' 行「' + c.subject.name + '」有赋分但缺少原始分');
+          else adjusted[c.id] = score;
+        }
+        var rank = readValue(c.grade);
+        if (rank) gradeRanks[c.id] = rank;
+      });
+      lineCols.forEach(function (c) {
+        var score = readValue(c.idx, fullTotal(state));
+        if (score !== undefined) lines.push({ name: c.name, score: score });
+      });
+      if (errors.length > previousErrors) continue;
       exams.push({
         id: uid() + r,
         name: iName >= 0 ? String(line[iName] || '').trim() || date + ' 考试' : date + ' 考试',
         date: date,
         type: iType >= 0 ? String(line[iType] || '').trim() || DEFAULT_TYPE : DEFAULT_TYPE,
         scores: scores,
+        adjusted: adjusted,
+        lines: lines,
+        gradeRanks: gradeRanks,
         ranks: {
+          joint: joint || null,
           class: iClass >= 0 ? Number(String(line[iClass]).replace(/[^\d]/g, '')) || null : null,
           grade: iGrade >= 0 ? Number(String(line[iGrade]).replace(/[^\d]/g, '')) || null : null
         },
@@ -2060,6 +2252,8 @@
       (e.absent || []).forEach(function (id) {
         if (absent.indexOf(id) < 0) absent.push(id);
         delete target.scores[id];
+        if (target.adjusted) delete target.adjusted[id];
+        if (target.gradeRanks) delete target.gradeRanks[id];
       });
       Object.keys(e.scores || {}).forEach(function (id) {
         var at = absent.indexOf(id);
@@ -2067,7 +2261,11 @@
       });
       target.absent = absent;
       target.scores = Object.assign({}, target.scores, e.scores);
+      target.adjusted = Object.assign({}, target.adjusted, e.adjusted);
+      target.gradeRanks = Object.assign({}, target.gradeRanks, e.gradeRanks);
+      target.lines = normalizeLines((target.lines || []).concat(e.lines || []));
       target.ranks = Object.assign({}, target.ranks, {
+        joint: e.ranks.joint || target.ranks.joint,
         class: e.ranks.class || target.ranks.class,
         grade: e.ranks.grade || target.ranks.grade
       });
@@ -2105,6 +2303,7 @@
     THEME_TOGGLE_KEY: THEME_TOGGLE_KEY,
     DEFAULT_TYPE: DEFAULT_TYPE,
     TYPE_NAME_MAX: TYPE_NAME_MAX,
+    LINE_NAME_MAX: LINE_NAME_MAX,
     SUBJECT_FULL_MAX: SUBJECT_FULL_MAX,
     PASS_RATE_DEFAULT: PASS_RATE_DEFAULT,
     GOOD_RATE_DEFAULT: GOOD_RATE_DEFAULT,
@@ -2130,9 +2329,12 @@
     sorted: sorted,
     allSorted: allSorted,
     examTotal: examTotal,
+    hasAllScores: hasAllScores,
     examSize: examSize,
     isAbsent: isAbsent,
     fullTotal: fullTotal,
+    scoreOf: scoreOf,
+    withMode: withMode,
     targetTotal: targetTotal,
     rate: rate,
     mean: mean,

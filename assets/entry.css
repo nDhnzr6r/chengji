@@ -1,0 +1,55 @@
+.entry-status,
+.entry-line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-status {
+  margin-inline-end: auto;
+  font-size: var(--fs-12);
+  color: var(--muted);
+}
+
+.entry-status [hidden] {
+  display: none;
+}
+
+.entry-line-head {
+  justify-content: space-between;
+}
+
+.entry-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-block-start: 12px;
+}
+
+.entry-title {
+  margin-block-end: -12px;
+}
+
+.entry-adjusted .form-more-label {
+  margin: 0 0 8px;
+}
+
+.exam-form .input[aria-invalid='true'] {
+  border-color: var(--negative);
+}
+
+.exam-form > .form-error:not(:empty) {
+  padding: 8px 24px;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+
+.exam-form > .form-error:empty {
+  display: none;
+}
+
+.exam-form .input:disabled {
+  color: var(--faint);
+  background: var(--raised);
+}
