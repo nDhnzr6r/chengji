@@ -323,13 +323,44 @@
 
   /* ================= 总览 ================= */
 
-  function emptyState() {
+  function sectionHeader(state, name, list, groups) {
+    list = list || S.sorted(state);
+    var last = list[list.length - 1];
+    var title, sub;
+    if (name === 'overview') {
+      title = '总览';
+      sub = last
+        ? S.esc(last.name) + ' · ' + S.cnDate(last.date) + ' ' + weekday(last.date)
+        : '还没有任何成绩记录。记录第一次考试之后，这里会生成走势、名次和差距。';
+    } else if (name === 'compare') {
+      title = '考试对比';
+      sub = list.length < 2 ? '至少要有两次考试才能比较。' : '比较不同场次的总分和各科分数变化';
+    } else {
+      title = '考试记录';
+      var filter = state.filter || 'all';
+      sub = last
+        ? '共 ' +
+          list.length +
+          ' 次' +
+          (filter === 'all' ? '' : '（只看' + S.esc(filter) + '）') +
+          '，跨 ' +
+          (groups || S.groupBySemester(state)).length +
+          ' 个学期'
+        : '每一次考试都在这里，点一行看当时的全部分数。';
+    }
+    return (
+      '<header class="page-head"><div><h1>' +
+      title +
+      '</h1><p class="page-sub">' +
+      sub +
+      '</p></div><div class="head-actions"><button class="btn btn-primary" data-action="new-exam">记录一次考试</button></div></header>'
+    );
+  }
+
+  function emptyState(state) {
     return (
       '' +
-      '<header class="page-head">' +
-      '  <div><h1>总览</h1><p class="page-sub">还没有任何成绩记录。记录第一次考试之后，这里会生成走势、名次和差距。</p></div>' +
-      '  <button class="btn btn-primary" data-action="new-exam">记录一次考试</button>' +
-      '</header>' +
+      sectionHeader(state, 'overview', []) +
       '<div class="block-empty">' +
       '  <p>第一次记录只需要考试名称、日期和各科分数，之后每次录入都会自动接到走势后面。</p>' +
       '  <button class="btn btn-primary" data-action="new-exam">记录一次考试</button>' +
@@ -339,7 +370,7 @@
 
   function overview(state) {
     var list = S.sorted(state);
-    if (!list.length) return emptyState();
+    if (!list.length) return emptyState(state);
 
     var last = list[list.length - 1];
     var prev = list.length > 1 ? list[list.length - 2] : null;
@@ -813,18 +844,7 @@
 
     return (
       '' +
-      '<header class="page-head">' +
-      '  <div><h1>总览</h1><p class="page-sub">' +
-      S.esc(last.name) +
-      ' · ' +
-      S.cnDate(last.date) +
-      ' ' +
-      weekday(last.date) +
-      '</p></div>' +
-      '  <div class="head-actions">' +
-      '    <button class="btn btn-primary" data-action="new-exam">记录一次考试</button>' +
-      '  </div>' +
-      '</header>' +
+      sectionHeader(state, 'overview', list) +
       (ins && ins.headlines.length ? '<p class="verdict">' + ins.headlines.map(S.esc).join('，') + '</p>' : '') +
       (road && road.predict !== null
         ? '<p class="verdict-sub">' +
@@ -1202,7 +1222,7 @@
     }
 
     var tabs =
-      '<div class="tabs" role="tablist">' +
+      '<div class="subject-tools"><div class="tabs" role="tablist" aria-label="科目">' +
       subjectList
         .map(function (s) {
           return (
@@ -1220,7 +1240,7 @@
           );
         })
         .join('') +
-      '</div>';
+      '</div></div>';
 
     var parts = subjectParts(state, active);
 
@@ -1295,10 +1315,7 @@
     var sortedList = S.sorted(state);
     var list = sortedList.toReversed();
     if (!list.length) {
-      return (
-        '<header class="page-head"><div><h1>考试记录</h1><p class="page-sub">每一次考试都在这里，点一行看当时的全部分数。</p></div><button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
-        '<div class="block-empty"><p>还没有成绩记录。</p></div>'
-      );
+      return sectionHeader(state, 'exams', sortedList) + '<div class="block-empty"><p>还没有成绩记录。</p></div>';
     }
 
     var filter = state.filter || 'all';
@@ -1387,13 +1404,7 @@
 
     return (
       '' +
-      '<header class="page-head"><div><h1>考试记录</h1><p class="page-sub num">共 ' +
-      shown.length +
-      ' 次' +
-      (filter === 'all' ? '' : '（只看' + S.esc(filter) + '）') +
-      '，跨 ' +
-      groups.length +
-      ' 个学期，从近到远排列</p></div><button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
+      sectionHeader(state, 'exams', sortedList, groups) +
       chips +
       '<section class="card card-semester">' +
       head +
@@ -1424,8 +1435,7 @@
     var list = S.sorted(state);
     if (list.length < 2) {
       return (
-        '<header class="page-head"><div><h1>考试对比</h1><p class="page-sub">至少要有两次考试才能比较。</p></div>' +
-        '<button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
+        sectionHeader(state, 'compare', list) +
         '<div class="block-empty"><p>现在只有 ' +
         list.length +
         ' 次记录。</p></div>'
@@ -1648,7 +1658,7 @@
 
     return (
       '' +
-      '<header class="page-head"><div><h1>考试对比</h1><p class="page-sub">挑两次考试，看每一科的分数变化</p></div></header>' +
+      sectionHeader(state, 'compare', list) +
       '<section class="card cmp-bar">' +
       '  <div class="cmp-field"><span class="cmp-label">起点</span>' +
       examSelectHTML(list, a.id, ' data-pick="a"') +
@@ -2790,6 +2800,8 @@
   }
 
   global.Views = {
+    sectionHeader: sectionHeader,
+    selectHTML: selectHTML,
     sidebar: sidebar,
     overview: overview,
     subjects: subjects,

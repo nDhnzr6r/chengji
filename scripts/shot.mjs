@@ -111,7 +111,6 @@ async function main() {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-gpu',
-      '--hide-scrollbars',
       '--allow-file-access-from-files',
       '--window-size=' + args.width + ',' + args.height,
       'about:blank'
@@ -183,6 +182,10 @@ async function main() {
       await sleep(400);
     }
 
+    if (args['scroll-test']) {
+      const { checkScroll } = await import('./check-scroll.mjs');
+      await checkScroll((method, params) => cdp.send(method, params, sessionId));
+    }
     const shot = await cdp.send(
       'Page.captureScreenshot',
       { format: 'png', captureBeyondViewport: args.full },

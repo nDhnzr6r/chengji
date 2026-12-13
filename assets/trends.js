@@ -445,13 +445,15 @@
       button.setAttribute('aria-pressed', 'true');
       selection = { kind: button.dataset.trKind };
       target.innerHTML = body(state, selection);
+      global.UI.mountAll(target);
     };
     card.onchange = function (event) {
       var key = event.target.dataset.trSelect;
       if (!key) return;
       selection[key] = Number(event.target.value);
       target.innerHTML = body(state, selection);
-      target.querySelector('[data-tr-select="' + key + '"]').focus({ preventScroll: true });
+      global.UI.mountAll(target);
+      target.querySelector('[data-tr-select="' + key + '"] + .sel .sel-btn').focus({ preventScroll: true });
     };
   }
 

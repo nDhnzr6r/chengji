@@ -299,6 +299,30 @@ test('第一次打开没有存档时给示例数据并落盘', () => {
   assert.ok(ls.map.has(S.STORAGE_KEY));
 });
 
+test('内置示例与 JSON、CSV 一致，表格可以重新导入', () => {
+  const sample = require('../示例数据.json');
+  const csv = require('node:fs').readFileSync(path.join(__dirname, '..', '示例数据.csv'), 'utf8');
+  assert.deepEqual(S.load(), sample);
+  assert.deepEqual(S.loadSample(), sample);
+  assert.equal(csv.trim().replaceAll('\r', ''), S.toCSV(sample).replaceAll('\r', ''));
+  const result = S.tableToExams(sample, S.parseCSV(csv));
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.exams.length, sample.exams.length);
+});
+
+test('清空示例不会残留历史数据，个人记录不会被示例替换', () => {
+  S.loadSample();
+  const fresh = S.resetAll();
+  assert.deepEqual([fresh.exams, fresh.goalHistory, fresh.predictions], [[], [], []]);
+  fresh.exams = [{ id: 'f01', name: '个人记录', date: '2025-09-01', scores: { math: 0 } }];
+  S.save(fresh);
+  assert.deepEqual(
+    S.load().exams.map((e) => e.name),
+    ['个人记录']
+  );
+  assert.deepEqual(S.load().goalHistory, []);
+});
+
 test('存储写满时保存返回 false 并说明原因', () => {
   ls.failNext = true;
   assert.equal(S.save(S.defaultState()), false);
@@ -892,8 +916,20 @@ test('导入前的计划只对位，不改动数据', () => {
 
 /* ---------------- 名称建议 ---------------- */
 
+function namingState() {
+  return S.normalize({
+    config: { enrollYear: 2025 },
+    exams: [
+      { id: 'a', date: '2026-03-01', type: '月考' },
+      { id: 'b', date: '2026-04-01', type: '月考' },
+      { id: 'first', date: '2026-09-01', type: '月考' },
+      { id: 'joint', date: '2026-10-01', type: '联考' }
+    ]
+  });
+}
+
 test('月考按本学期的场次接着排', () => {
-  const state = S.defaultState();
+  const state = namingState();
   state.filter = 'all';
   assert.equal(S.suggestName(state, '2026-11-17', '月考'), '高二上 · 第二次月考');
   assert.equal(S.suggestName(state, '2026-03-10', '月考'), '高一下 · 第三次月考');
@@ -906,7 +942,7 @@ test('期中期末只写名字，不排次数', () => {
 });
 
 test('联考和模拟也排次数', () => {
-  const state = S.defaultState();
+  const state = namingState();
   assert.equal(S.suggestName(state, '2026-11-17', '联考'), '高二上 · 第二次联考');
   assert.equal(S.suggestName(state, '2026-11-17', '模拟'), '高二上 · 第一次模拟');
 });
@@ -922,9 +958,9 @@ test('类型空着按默认类型算', () => {
 });
 
 test('改这场自己的日期和类型时不算自己', () => {
-  const state = S.defaultState();
-  assert.equal(S.suggestName(state, '2026-11-17', '月考', 'f11'), '高二上 · 第一次月考');
-  assert.equal(S.suggestName(state, '2026-11-17', '月考', 'f12'), '高二上 · 第二次月考');
+  const state = namingState();
+  assert.equal(S.suggestName(state, '2026-11-17', '月考', 'first'), '高二上 · 第一次月考');
+  assert.equal(S.suggestName(state, '2026-11-17', '月考', 'joint'), '高二上 · 第二次月考');
 });
 
 test('次数过了十说中文的十', () => {

@@ -292,7 +292,7 @@
     var forecast = next
       ? S.esc(next.date) + ' 预测下一场约 ' + next.value + ' 分'
       : '累计三场完整成绩后保存下一场预测。';
-    if (state.sample) forecast = '示例成绩不计入预测历史。';
+    if (state.sample) forecast = next ? '示例预测：下一场约 ' + next.value + ' 分' : '示例预测';
     if (data.range) forecast += '，按平均绝对误差估算的参考区间为 ' + data.range.join(' 至 ') + ' 分。';
     return (
       '<div class="review-history">' +

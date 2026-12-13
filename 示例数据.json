@@ -1,0 +1,990 @@
+{
+  "sample": true,
+  "goalHistory": [
+    {
+      "date": "2025-09-20",
+      "total": 540,
+      "classRank": 15,
+      "gradeRank": 200,
+      "targets": {
+        "chinese": 110,
+        "math": 115,
+        "english": 115,
+        "physics": 70,
+        "chemistry": 75,
+        "biology": 75
+      }
+    },
+    {
+      "date": "2026-02-28",
+      "total": 590,
+      "classRank": 10,
+      "gradeRank": 150,
+      "targets": {
+        "chinese": 115,
+        "math": 120,
+        "english": 120,
+        "physics": 72,
+        "chemistry": 80,
+        "biology": 80
+      }
+    },
+    {
+      "date": "2026-09-05",
+      "total": 620,
+      "classRank": 6,
+      "gradeRank": 110,
+      "targets": {
+        "chinese": 120,
+        "math": 128,
+        "english": 126,
+        "physics": 74,
+        "chemistry": 84,
+        "biology": 90
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "total": 640,
+      "classRank": 5,
+      "gradeRank": 100,
+      "targets": {
+        "chinese": 122,
+        "math": 132,
+        "english": 130,
+        "physics": 80,
+        "chemistry": 84,
+        "biology": 92
+      }
+    }
+  ],
+  "predictions": [
+    {
+      "date": "2026-04-20",
+      "mode": "raw",
+      "value": 565,
+      "examId": "f07",
+      "weighted": []
+    },
+    {
+      "date": "2026-05-18",
+      "mode": "raw",
+      "value": 578,
+      "examId": "f08",
+      "weighted": []
+    },
+    {
+      "date": "2026-07-02",
+      "mode": "adjusted",
+      "value": 600,
+      "examId": "f10",
+      "weighted": ["chemistry", "biology"]
+    },
+    {
+      "date": "2026-11-02",
+      "mode": "adjusted",
+      "value": 618,
+      "examId": "f14",
+      "weighted": ["chemistry", "biology"]
+    },
+    {
+      "date": "2026-12-06",
+      "mode": "adjusted",
+      "value": 624,
+      "examId": "f16",
+      "weighted": ["chemistry", "biology"]
+    },
+    {
+      "date": "2026-12-14",
+      "mode": "raw",
+      "value": 607,
+      "examId": null,
+      "weighted": []
+    },
+    {
+      "date": "2026-12-14",
+      "mode": "adjusted",
+      "value": 629,
+      "examId": null,
+      "weighted": ["chemistry", "biology"]
+    }
+  ],
+  "config": {
+    "scoreMode": "raw",
+    "className": "高二（7）班",
+    "classSize": 45,
+    "gradeSize": 620,
+    "enrollYear": 2025,
+    "targetTotal": 640,
+    "targetRankClass": 5,
+    "targetRankGrade": 100,
+    "remainingExams": 3,
+    "passRate": 60,
+    "goodRate": 85,
+    "types": ["月考", "期中", "期末", "联考", "模拟", "周测"],
+    "subjects": [
+      {
+        "id": "chinese",
+        "name": "语文",
+        "full": 150,
+        "target": 122
+      },
+      {
+        "id": "math",
+        "name": "数学",
+        "full": 150,
+        "target": 132
+      },
+      {
+        "id": "english",
+        "name": "英语",
+        "full": 150,
+        "target": 130
+      },
+      {
+        "id": "physics",
+        "name": "物理",
+        "full": 100,
+        "target": 80
+      },
+      {
+        "id": "chemistry",
+        "name": "化学",
+        "full": 100,
+        "target": 84,
+        "weighted": true
+      },
+      {
+        "id": "biology",
+        "name": "生物",
+        "full": 100,
+        "target": 92,
+        "weighted": true
+      }
+    ]
+  },
+  "exams": [
+    {
+      "id": "f01",
+      "name": "高一上 · 第一次月考",
+      "date": "2025-09-26",
+      "type": "月考",
+      "scores": {
+        "chinese": 104,
+        "math": 98,
+        "english": 110,
+        "physics": 60,
+        "chemistry": 63,
+        "biology": 65
+      },
+      "adjusted": {
+        "chemistry": 74,
+        "biology": 76
+      },
+      "ranks": {
+        "class": 20,
+        "grade": 280
+      },
+      "averages": {
+        "class": 500,
+        "grade": 495,
+        "top": 706
+      },
+      "subjectRanks": {
+        "chinese": 17,
+        "math": 20,
+        "english": 15,
+        "physics": 23,
+        "chemistry": 21,
+        "biology": 20
+      },
+      "subjectAverages": {
+        "chinese": 94,
+        "math": 93,
+        "english": 94,
+        "physics": 62,
+        "chemistry": 73,
+        "biology": 75
+      }
+    },
+    {
+      "id": "f02",
+      "name": "高一上 · 第二次月考",
+      "date": "2025-10-17",
+      "type": "月考",
+      "scores": {
+        "chinese": 106,
+        "math": 102,
+        "english": 112,
+        "physics": 61,
+        "chemistry": 65,
+        "biology": 66
+      },
+      "adjusted": {
+        "chemistry": 76,
+        "biology": 77
+      },
+      "ranks": {
+        "class": 18,
+        "grade": 256
+      },
+      "averages": {
+        "class": 505,
+        "grade": 500,
+        "top": 708
+      },
+      "subjectRanks": {
+        "chinese": 17,
+        "math": 18,
+        "english": 14,
+        "physics": 22,
+        "chemistry": 20,
+        "biology": 19
+      },
+      "subjectAverages": {
+        "chinese": 95,
+        "math": 94,
+        "english": 95,
+        "physics": 62,
+        "chemistry": 75,
+        "biology": 76
+      }
+    },
+    {
+      "id": "f03",
+      "name": "高一上 · 期中考试",
+      "date": "2025-11-14",
+      "type": "期中",
+      "scores": {
+        "chinese": 110,
+        "math": 105,
+        "english": 114,
+        "physics": 64,
+        "chemistry": 67,
+        "biology": 68
+      },
+      "adjusted": {
+        "chemistry": 78,
+        "biology": 79
+      },
+      "ranks": {
+        "class": 15,
+        "grade": 231
+      },
+      "averages": {
+        "class": 512,
+        "grade": 507,
+        "top": 710
+      },
+      "subjectRanks": {
+        "chinese": 15,
+        "math": 17,
+        "english": 13,
+        "physics": 20,
+        "chemistry": 19,
+        "biology": 18
+      },
+      "subjectAverages": {
+        "chinese": 93,
+        "math": 93,
+        "english": 94,
+        "physics": 61,
+        "chemistry": 77,
+        "biology": 78
+      }
+    },
+    {
+      "id": "f04",
+      "name": "高一上 · 第三次月考",
+      "date": "2025-12-12",
+      "type": "月考",
+      "scores": {
+        "chinese": 107,
+        "math": 100,
+        "english": 113,
+        "physics": 63,
+        "chemistry": 68,
+        "biology": 70
+      },
+      "adjusted": {
+        "chemistry": 79,
+        "biology": 81
+      },
+      "ranks": {
+        "class": 17,
+        "grade": 248
+      },
+      "averages": {
+        "class": 518,
+        "grade": 513,
+        "top": 709
+      },
+      "subjectRanks": {
+        "chinese": 16,
+        "math": 19,
+        "english": 14,
+        "physics": 21,
+        "chemistry": 18,
+        "biology": 17
+      },
+      "subjectAverages": {
+        "chinese": 96,
+        "math": 95,
+        "english": 96,
+        "physics": 63,
+        "chemistry": 78,
+        "biology": 80
+      }
+    },
+    {
+      "id": "f05",
+      "name": "高一上 · 期末考试",
+      "date": "2026-01-21",
+      "type": "期末",
+      "scores": {
+        "chinese": 112,
+        "math": 110,
+        "english": 116,
+        "physics": 66,
+        "chemistry": 70,
+        "biology": 71
+      },
+      "adjusted": {
+        "chemistry": 81,
+        "biology": 82
+      },
+      "ranks": {
+        "class": 12,
+        "grade": 198
+      },
+      "averages": {
+        "class": 520,
+        "grade": 515,
+        "top": 712
+      },
+      "subjectRanks": {
+        "chinese": 14,
+        "math": 15,
+        "english": 13,
+        "physics": 19,
+        "chemistry": 17,
+        "biology": 16
+      },
+      "subjectAverages": {
+        "chinese": 95,
+        "math": 95,
+        "english": 95,
+        "physics": 62,
+        "chemistry": 80,
+        "biology": 81
+      },
+      "lines": [
+        {
+          "name": "本科线",
+          "score": 520
+        },
+        {
+          "name": "特控线",
+          "score": 590
+        }
+      ]
+    },
+    {
+      "id": "f06",
+      "name": "高一下 · 第一次月考",
+      "date": "2026-03-06",
+      "type": "月考",
+      "scores": {
+        "chinese": 109,
+        "math": 104,
+        "english": 115,
+        "physics": 63,
+        "chemistry": 69,
+        "biology": 73
+      },
+      "adjusted": {
+        "chemistry": 80,
+        "biology": 84
+      },
+      "ranks": {
+        "class": 14,
+        "grade": 226
+      },
+      "averages": {
+        "class": 509,
+        "grade": 504,
+        "top": 707
+      },
+      "subjectRanks": {
+        "chinese": 15,
+        "math": 17,
+        "english": 13,
+        "physics": 21,
+        "chemistry": 17,
+        "biology": 15
+      },
+      "subjectAverages": {
+        "chinese": 92,
+        "math": 91,
+        "english": 92,
+        "physics": 60,
+        "chemistry": 79,
+        "biology": 83
+      }
+    },
+    {
+      "id": "f07",
+      "name": "高一下 · 期中考试",
+      "date": "2026-04-24",
+      "type": "期中",
+      "scores": {
+        "chinese": 114,
+        "math": 116,
+        "english": 118,
+        "physics": 68,
+        "chemistry": 72,
+        "biology": 73
+      },
+      "adjusted": {
+        "chemistry": 83,
+        "biology": 84
+      },
+      "ranks": {
+        "class": 9,
+        "grade": 156
+      },
+      "averages": {
+        "class": 522,
+        "grade": 517,
+        "top": 714
+      },
+      "subjectRanks": {
+        "chinese": 13,
+        "math": 13,
+        "english": 12,
+        "physics": 18,
+        "chemistry": 16,
+        "biology": 15
+      },
+      "subjectAverages": {
+        "chinese": 96,
+        "math": 96,
+        "english": 96,
+        "physics": 63,
+        "chemistry": 82,
+        "biology": 83
+      }
+    },
+    {
+      "id": "f08",
+      "name": "高一下 · 六校联考",
+      "date": "2026-05-22",
+      "type": "联考",
+      "scores": {
+        "chinese": 113,
+        "math": 121,
+        "english": 120,
+        "physics": 70,
+        "chemistry": 74,
+        "biology": 74
+      },
+      "adjusted": {
+        "chemistry": 85,
+        "biology": 85
+      },
+      "ranks": {
+        "class": 8,
+        "grade": 140,
+        "joint": 12
+      },
+      "sizes": {
+        "joint": 1800
+      },
+      "averages": {
+        "class": 528,
+        "grade": 523,
+        "top": 716
+      },
+      "subjectRanks": {
+        "chinese": 14,
+        "math": 11,
+        "english": 11,
+        "physics": 17,
+        "chemistry": 15,
+        "biology": 15
+      },
+      "subjectAverages": {
+        "chinese": 97,
+        "math": 98,
+        "english": 98,
+        "physics": 64,
+        "chemistry": 84,
+        "biology": 84
+      },
+      "gradeRanks": {
+        "chinese": 160,
+        "math": 120,
+        "english": 130,
+        "physics": 150,
+        "chemistry": 170,
+        "biology": 175
+      },
+      "lines": [
+        {
+          "name": "本科线",
+          "score": 530
+        },
+        {
+          "name": "特控线",
+          "score": 600
+        },
+        {
+          "name": "六校前 10%",
+          "score": 640
+        }
+      ]
+    },
+    {
+      "id": "f09",
+      "name": "高一下 · 周测",
+      "date": "2026-06-05",
+      "type": "周测",
+      "scores": {
+        "chinese": 108.5,
+        "math": 112.5,
+        "english": 117.5,
+        "physics": 66,
+        "chemistry": 70.5,
+        "biology": 72.5
+      },
+      "adjusted": {
+        "chemistry": 81.5,
+        "biology": 83.5
+      },
+      "ranks": {
+        "class": 13,
+        "grade": 208
+      },
+      "sizes": {
+        "class": 44,
+        "grade": 615
+      },
+      "averages": {
+        "class": 505,
+        "grade": 500,
+        "top": 700
+      },
+      "subjectRanks": {
+        "chinese": 15,
+        "math": 12,
+        "english": 12,
+        "physics": 19,
+        "chemistry": 15,
+        "biology": 14
+      },
+      "subjectAverages": {
+        "chinese": 93,
+        "math": 95,
+        "english": 97,
+        "physics": 62,
+        "chemistry": 80.5,
+        "biology": 82.5
+      }
+    },
+    {
+      "id": "f10",
+      "name": "高一下 · 期末考试",
+      "date": "2026-07-08",
+      "type": "期末",
+      "scores": {
+        "chinese": 117,
+        "math": 122,
+        "english": 122,
+        "physics": 73,
+        "chemistry": 76,
+        "biology": 75
+      },
+      "adjusted": {
+        "chemistry": 87,
+        "biology": 86
+      },
+      "ranks": {
+        "class": 6,
+        "grade": 121
+      },
+      "averages": {
+        "class": 526,
+        "grade": 521,
+        "top": 718
+      },
+      "subjectRanks": {
+        "chinese": 12,
+        "math": 10,
+        "english": 10,
+        "physics": 15,
+        "chemistry": 13,
+        "biology": 14
+      },
+      "subjectAverages": {
+        "chinese": 96,
+        "math": 97,
+        "english": 97,
+        "physics": 64,
+        "chemistry": 86,
+        "biology": 85
+      },
+      "lines": [
+        {
+          "name": "本科线",
+          "score": 535
+        },
+        {
+          "name": "特控线",
+          "score": 605
+        }
+      ]
+    },
+    {
+      "id": "f11",
+      "name": "高二上 · 第一次月考",
+      "date": "2026-09-11",
+      "type": "月考",
+      "scores": {
+        "chinese": 114,
+        "math": 113,
+        "english": 121,
+        "physics": 66,
+        "chemistry": 72,
+        "biology": 80
+      },
+      "adjusted": {
+        "chemistry": 83,
+        "biology": 91
+      },
+      "ranks": {
+        "class": 10,
+        "grade": 160
+      },
+      "sizes": {
+        "class": 48,
+        "grade": 640
+      },
+      "averages": {
+        "class": 512,
+        "grade": 507,
+        "top": 710
+      },
+      "subjectRanks": {
+        "chinese": 13,
+        "math": 14,
+        "english": 11,
+        "physics": 19,
+        "chemistry": 16,
+        "biology": 11
+      },
+      "subjectAverages": {
+        "chinese": 91,
+        "math": 91,
+        "english": 92,
+        "physics": 60,
+        "chemistry": 82,
+        "biology": 89
+      },
+      "gradeRanks": {
+        "chinese": 190,
+        "math": 210,
+        "english": 150,
+        "physics": 220,
+        "chemistry": 230,
+        "biology": 130
+      }
+    },
+    {
+      "id": "f12",
+      "name": "高二上 · 模拟考试",
+      "date": "2026-09-30",
+      "type": "模拟",
+      "scores": {
+        "chinese": 112,
+        "math": 108,
+        "english": 119,
+        "physics": 66,
+        "chemistry": 70,
+        "biology": 79
+      },
+      "adjusted": {
+        "chemistry": 81,
+        "biology": 90
+      },
+      "ranks": {
+        "class": 12,
+        "grade": 188
+      },
+      "sizes": {
+        "class": 48,
+        "grade": 640
+      },
+      "averages": {
+        "class": 496,
+        "grade": 491,
+        "top": 700
+      },
+      "subjectRanks": {
+        "chinese": 14,
+        "math": 16,
+        "english": 12,
+        "physics": 20,
+        "chemistry": 17,
+        "biology": 15
+      },
+      "subjectAverages": {
+        "chinese": 90,
+        "math": 89,
+        "english": 91,
+        "physics": 58,
+        "chemistry": 80,
+        "biology": 88
+      }
+    },
+    {
+      "id": "f13",
+      "name": "高二上 · 期中考试",
+      "date": "2026-10-23",
+      "type": "期中",
+      "scores": {
+        "chinese": 118,
+        "math": 125,
+        "english": 124,
+        "physics": 70,
+        "chemistry": 76,
+        "biology": 81
+      },
+      "adjusted": {
+        "chemistry": 87,
+        "biology": 92
+      },
+      "ranks": {
+        "class": 7,
+        "grade": 118
+      },
+      "averages": {
+        "class": 538,
+        "grade": 533,
+        "top": 722
+      },
+      "subjectRanks": {
+        "chinese": 12,
+        "math": 9,
+        "english": 10,
+        "physics": 17,
+        "chemistry": 13,
+        "biology": 11
+      },
+      "subjectAverages": {
+        "chinese": 95,
+        "math": 95,
+        "english": 95,
+        "physics": 62,
+        "chemistry": 86,
+        "biology": 90
+      },
+      "gradeRanks": {
+        "chinese": 105,
+        "math": 70,
+        "english": 85,
+        "physics": 130,
+        "chemistry": 110,
+        "biology": 95
+      }
+    },
+    {
+      "id": "f14",
+      "name": "高二上 · 六校联考",
+      "date": "2026-11-07",
+      "type": "联考",
+      "scores": {
+        "chinese": 119,
+        "math": 127,
+        "english": 125,
+        "physics": 71,
+        "chemistry": 78,
+        "biology": 81
+      },
+      "adjusted": {
+        "chemistry": 89,
+        "biology": 92
+      },
+      "ranks": {
+        "class": 6,
+        "grade": 108,
+        "joint": 9
+      },
+      "sizes": {
+        "joint": 2100
+      },
+      "averages": {
+        "class": 540,
+        "grade": 535,
+        "top": 724
+      },
+      "subjectRanks": {
+        "chinese": 12,
+        "math": 9,
+        "english": 9,
+        "physics": 16,
+        "chemistry": 12,
+        "biology": 11
+      },
+      "subjectAverages": {
+        "chinese": 96,
+        "math": 97,
+        "english": 96,
+        "physics": 63,
+        "chemistry": 88,
+        "biology": 90
+      },
+      "gradeRanks": {
+        "chinese": 98,
+        "math": 58,
+        "english": 72,
+        "physics": 95,
+        "chemistry": 88,
+        "biology": 90
+      },
+      "lines": [
+        {
+          "name": "本科线",
+          "score": 540
+        },
+        {
+          "name": "特控线",
+          "score": 610
+        },
+        {
+          "name": "六校前 10%",
+          "score": 650
+        }
+      ]
+    },
+    {
+      "id": "f15",
+      "name": "高二上 · 第二次月考",
+      "date": "2026-11-27",
+      "type": "月考",
+      "scores": {
+        "chinese": 116,
+        "math": 124,
+        "english": 123,
+        "physics": 69,
+        "chemistry": 75,
+        "biology": 79
+      },
+      "adjusted": {
+        "chemistry": 86,
+        "biology": 90
+      },
+      "ranks": {
+        "class": 8,
+        "grade": 132
+      },
+      "sizes": {
+        "class": 46,
+        "grade": 628
+      },
+      "averages": {
+        "class": 528,
+        "grade": 523,
+        "top": 720
+      },
+      "subjectRanks": {
+        "chinese": 13,
+        "math": 10,
+        "english": 11,
+        "physics": 17,
+        "chemistry": 14,
+        "biology": 13
+      },
+      "subjectAverages": {
+        "chinese": 94,
+        "math": 96,
+        "english": 95,
+        "physics": 62,
+        "chemistry": 85,
+        "biology": 89
+      },
+      "gradeRanks": {
+        "chinese": 125,
+        "math": 82,
+        "english": 95,
+        "physics": 145,
+        "chemistry": 125,
+        "biology": 105
+      }
+    },
+    {
+      "id": "f16",
+      "name": "高二上 · 第三次月考",
+      "date": "2026-12-11",
+      "type": "月考",
+      "scores": {
+        "chinese": 119,
+        "math": 126,
+        "english": 125,
+        "physics": 72,
+        "chemistry": 77,
+        "biology": 80
+      },
+      "adjusted": {
+        "chemistry": 88,
+        "biology": 91
+      },
+      "ranks": {
+        "class": 6,
+        "grade": 112
+      },
+      "sizes": {
+        "class": 46,
+        "grade": 628
+      },
+      "averages": {
+        "class": 534,
+        "grade": 529,
+        "top": 722
+      },
+      "subjectRanks": {
+        "chinese": 12,
+        "math": 9,
+        "english": 10,
+        "physics": 16,
+        "chemistry": 13,
+        "biology": 12
+      },
+      "subjectAverages": {
+        "chinese": 95,
+        "math": 97,
+        "english": 96,
+        "physics": 63,
+        "chemistry": 87,
+        "biology": 90
+      },
+      "gradeRanks": {
+        "chinese": 100,
+        "math": 62,
+        "english": 74,
+        "physics": 90,
+        "chemistry": 100,
+        "biology": 98
+      },
+      "lines": [
+        {
+          "name": "本科线",
+          "score": 545
+        },
+        {
+          "name": "特控线",
+          "score": 615
+        }
+      ]
+    }
+  ]
+}

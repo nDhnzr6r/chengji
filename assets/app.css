@@ -793,6 +793,16 @@ html[data-vt='page'] .side {
 .score-modes {
   margin: 0 0 6px auto;
 }
+.page-head.subject-head {
+  align-items: center;
+  margin-block-end: 4px;
+  padding-block-end: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.subject-tools .score-modes {
+  margin: 0;
+  flex: none;
+}
 .weight-check {
   width: 24px;
   height: 24px;
@@ -2445,11 +2455,18 @@ html[data-vt='page'] .side {
 
 /* ---------------- 标签页 ---------------- */
 
-.tabs {
+.subject-tools {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: var(--gap);
   border-bottom: 1px solid var(--border);
   margin-bottom: var(--gap);
+}
+.tabs {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2459,6 +2476,7 @@ html[data-vt='page'] .side {
 }
 
 .tab {
+  flex: none;
   position: relative;
   padding: 10px 12px 12px;
   font-size: var(--fs-14);
@@ -2472,16 +2490,15 @@ html[data-vt='page'] .side {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: -1px;
-  height: 2px;
-  background: transparent;
+  bottom: 0;
+  border-block-end: 2px solid transparent;
   border-radius: 2px 2px 0 0;
   transform: scaleX(0.4);
   opacity: 0;
   transition:
     transform var(--dur-3) var(--ease-out),
     opacity var(--dur-3) var(--ease-out),
-    background var(--dur-2) linear;
+    border-color var(--dur-2) linear;
 }
 
 .tab:hover {
@@ -2494,7 +2511,7 @@ html[data-vt='page'] .side {
 }
 
 .tab.is-active::after {
-  background: var(--chart-3);
+  border-color: var(--chart-3);
   transform: scaleX(1);
   opacity: 1;
 }
@@ -4374,6 +4391,7 @@ input[type='number'] {
 @media (max-width: 1040px) {
   #app {
     grid-template-columns: 1fr;
+    align-content: start;
   }
 
   .side {

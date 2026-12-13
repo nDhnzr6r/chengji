@@ -6,7 +6,7 @@
   var V = global.Views;
   var C = global.Charts;
 
-  var state = S.load();
+  var state = S.withMode(S.load(), 'raw');
   var previous;
   var sideHost = document.getElementById('sideHost');
   var mainEl = document.getElementById('main');
@@ -198,14 +198,14 @@
 
   function persist(restoring) {
     if (!restoring) global.Review.capture(previous, state);
-    var ok = S.save(state);
+    var ok = S.save(S.withMode(state, 'raw'));
     rememberState();
     noteStorageOutcome();
     return ok;
   }
 
   function replaceBook(next) {
-    state = next;
+    state = S.withMode(next, 'raw');
     rememberState();
     global.Entry.clearDrafts();
     comparePair = [null, null];
@@ -599,13 +599,17 @@
         '</div>';
     }
     if (!nav) return;
-    head.insertAdjacentHTML('afterend', '<div class="book-tools">' + nav + '</div>');
+    if (name === 'subjects') {
+      head.classList.add('subject-head');
+      var tools = mainEl.querySelector('.subject-tools');
+      if (!tools) return;
+      tools.insertAdjacentHTML('beforeend', nav);
+    } else head.insertAdjacentHTML('afterend', '<div class="book-tools">' + nav + '</div>');
     mainEl.querySelectorAll('.score-modes [data-mode]').forEach(function (el) {
       el.onclick = function () {
         var mode = el.getAttribute('data-mode');
         if (mode === state.config.scoreMode) return;
         state.config.scoreMode = mode;
-        persist();
         refreshSidebar();
         render();
         mainEl.querySelector('.score-modes .is-on').focus({ preventScroll: true });
@@ -641,13 +645,7 @@
     var panel = active && active[2];
     if (panel) {
       title = active[1];
-      html =
-        '<header class="page-head"><h1>' +
-        title +
-        '</h1><button class="btn btn-primary" data-action="new-exam">记录一次考试</button></header>' +
-        '<div id="bookPanel">' +
-        panel.html(state) +
-        '</div>';
+      html = V.sectionHeader(state, name) + '<div id="bookPanel">' + panel.html(state) + '</div>';
     } else if (name === 'overview') {
       html = V.overview(state);
       title = '总览';
@@ -1713,7 +1711,11 @@
   /* ---------------- 导入导出 ---------------- */
 
   function exportJSON() {
-    download('成迹-备份-' + todayStamp() + '.json', JSON.stringify(state, null, 2), 'application/json');
+    download(
+      '成迹-备份-' + todayStamp() + '.json',
+      JSON.stringify(S.withMode(state, 'raw'), null, 2),
+      'application/json'
+    );
     toast('备份已下载');
   }
 
@@ -1994,7 +1996,6 @@
             return;
           }
           var next = S.normalize(parsed);
-          next.sample = false;
           pushUndo();
           replaceBook(next);
           global.Review.capture(null, state);
@@ -2393,7 +2394,7 @@
         refreshSettingsPanel();
       });
     } else if (action === 'reload-external') {
-      state = S.load();
+      state = S.withMode(S.load(), 'raw');
       rememberState();
       setStorageNote(null);
       shownKpis = {};

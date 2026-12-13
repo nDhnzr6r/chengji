@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-global.window = {};
+global.window = { UI: { mountAll() {} } };
 require('../assets/store.js');
 require('../assets/charts.js');
 require('../assets/trends.js');

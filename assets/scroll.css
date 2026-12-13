@@ -1,0 +1,88 @@
+.scroll-layer {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 80;
+}
+dialog > .scroll-layer {
+  position: absolute;
+}
+.scroll-rail {
+  position: absolute;
+  opacity: 0;
+  border-radius: 8px;
+  transition:
+    opacity var(--dur-3),
+    background-color var(--dur-3);
+}
+.scroll-rail.is-visible,
+.scroll-rail.is-near {
+  opacity: 1;
+}
+.scroll-rail.is-near {
+  background: var(--hover-strong);
+}
+.scroll-thumb {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  opacity: 0.58;
+  border-radius: inherit;
+  transition:
+    margin var(--dur-2),
+    opacity var(--dur-2);
+}
+.scroll-y .scroll-thumb {
+  margin-inline: 5px;
+}
+.scroll-x .scroll-thumb {
+  margin-block: 5px;
+}
+.scroll-y.is-near .scroll-thumb {
+  margin-inline: 3px;
+}
+.scroll-x.is-near .scroll-thumb {
+  margin-block: 3px;
+}
+.scroll-rail.is-near .scroll-thumb {
+  opacity: 0.82;
+}
+.scroll-layer.is-dragging {
+  cursor: grabbing;
+  pointer-events: auto;
+  user-select: none;
+}
+@media screen {
+  .floating-scroll,
+  .floating-scroll * {
+    scrollbar-width: none;
+  }
+  @supports not (scrollbar-width: none) {
+    .floating-scroll::-webkit-scrollbar,
+    .floating-scroll *::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .scroll-rail.is-visible,
+  .scroll-rail.is-near {
+    background: Canvas;
+  }
+  .scroll-rail .scroll-thumb {
+    background: CanvasText;
+    opacity: 1;
+  }
+}
+@media print {
+  .scroll-layer {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rail,
+  .scroll-thumb {
+    transition: none;
+  }
+}

@@ -80,7 +80,9 @@
   await visit('exam/' + record.id, '.exam-facts');
   query('.score-modes [data-mode="adjusted"]').click();
   check(
-    state().config.scoreMode === 'adjusted' && query('.exam-facts tbody').textContent.includes('+25.25'),
+    state().config.scoreMode === 'raw' &&
+      query('.score-modes .is-on').dataset.mode === 'adjusted' &&
+      query('.exam-facts tbody').textContent.includes('+25.25'),
     '分差计算'
   );
   await visit('compare/multiple', '.multi-compare');
@@ -94,8 +96,14 @@
   query('[data-day]').click();
   check(query('.term-links a'), '日历详情');
   const term = query('[data-term]');
-  term.selectedIndex = term.options.length - 1;
-  term.dispatchEvent(new Event('change', { bubbles: true }));
+  function choose(select, index) {
+    const menu = select.nextElementSibling;
+    check(select.hidden && menu.matches('.sel'), '自定义菜单未启用');
+    menu.querySelector('.sel-btn').click();
+    menu.querySelectorAll('.sel-opt')[index].click();
+    check(select.selectedIndex === index, '菜单选项未切换');
+  }
+  choose(term, term.options.length - 1);
   check(query('.term-report table'), '学期报告');
   let printed = false;
   window.print = () => {
@@ -108,8 +116,13 @@
   await visit('overview/trends', '.tr-card');
   for (const kind of ['rolling', 'peers', 'ratio', 'rank', 'adjusted', 'lines']) {
     query('[data-tr-kind="' + kind + '"]').click();
-    if (kind === 'rank' || kind === 'adjusted') fill('#tr-index', 1);
-    if (kind === 'lines' || kind === 'adjusted') fill('#tr-gap', 1);
+    if (kind === 'rank' || kind === 'adjusted') choose(query('#tr-index'), 1);
+    if (kind === 'lines')
+      choose(
+        query('#tr-index'),
+        Array.from(query('#tr-index').options).findIndex((o) => o.textContent === '参考线')
+      );
+    if (kind === 'lines' || kind === 'adjusted') choose(query('#tr-gap'), 1);
     check(query('.tr-body svg') && query('.tr-body table'), '缺少趋势图或数据表 ' + kind);
   }
   check(query('.tr-body').textContent.includes('25.25'), '分差走势');

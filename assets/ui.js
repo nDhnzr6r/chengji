@@ -535,8 +535,42 @@
     if (!evt.target.closest('.sel') && !evt.target.closest('.datep')) closeAll(null);
   });
 
+  function enhanceSelect(select) {
+    var labels = Array.from(select.options).map(function (option) {
+      return option.textContent;
+    });
+    if (!labels.length) return;
+    var values = labels.map(function (_, i) {
+      return String(i);
+    });
+    select.insertAdjacentHTML('afterend', global.Views.selectHTML(values, String(select.selectedIndex)));
+    var menu = select.nextElementSibling;
+    var button = menu.querySelector('.sel-btn');
+    var label = select.labels[0];
+    if (label) {
+      button.id = select.id + '-button';
+      label.htmlFor = button.id;
+    }
+    var name = label ? label.textContent : select.getAttribute('aria-label');
+    menu.querySelectorAll('.sel-opt').forEach(function (opt, i) {
+      opt.textContent = labels[i];
+    });
+    function update() {
+      setSelect(menu, String(select.selectedIndex), true);
+      button.setAttribute('aria-label', name + '，' + labels[select.selectedIndex]);
+    }
+    menu.addEventListener('selchange', function () {
+      select.selectedIndex = Number(menu.dataset.value);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    select.addEventListener('change', update);
+    select.hidden = true;
+    update();
+  }
+
   global.UI = {
     mountAll: function (root) {
+      (root || document).querySelectorAll('select:not([hidden])').forEach(enhanceSelect);
       (root || document).querySelectorAll('.sel').forEach(initSelect);
       (root || document).querySelectorAll('.datep').forEach(initDate);
     }

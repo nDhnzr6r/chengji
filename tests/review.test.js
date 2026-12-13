@@ -10,6 +10,9 @@ const { Store: S, Review: R } = global.window;
 
 function fixture(t) {
   const state = S.defaultState();
+  state.config = structuredClone(S.DEFAULT_CONFIG);
+  state.goalHistory = [];
+  state.predictions = [];
   state.sample = false;
   state.exams = state.exams.slice(0, 3);
   state.exams.forEach((e, i) => {
